@@ -1,0 +1,49 @@
+const express = require("express");
+const { body } = require("express-validator");
+const {
+  getUpdates,
+  createUpdate,
+  toggleEventRegistration,
+  deleteUpdate,
+  submitContactMessage,
+  getContactMessages
+} = require("../controllers/updatesController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+const { validateRequest } = require("../middleware/errorMiddleware");
+const { uploadMaterial } = require("../middleware/uploadMiddleware");
+
+const router = express.Router();
+
+router.get("/updates", getUpdates);
+router.post(
+  "/updates",
+  protect,
+  authorize("admin", "teacher", "media"),
+  uploadMaterial.single("media"),
+  [
+    body("type").isIn(["College Event", "Sports Event", "Circular"]).withMessage("Invalid update type"),
+    body("title").trim().notEmpty().withMessage("Title is required"),
+    body("date").notEmpty().withMessage("Date is required"),
+    body("venue").trim().notEmpty().withMessage("Venue is required"),
+    body("desc").trim().notEmpty().withMessage("Description is required")
+  ],
+  validateRequest,
+  createUpdate
+);
+router.post("/updates/:id/register", protect, authorize("student"), toggleEventRegistration);
+router.delete("/updates/:id", protect, authorize("admin", "teacher", "media"), deleteUpdate);
+
+router.post(
+  "/contact",
+  [
+    body("name").trim().notEmpty().withMessage("Name is required"),
+    body("email").isEmail().withMessage("Valid email is required"),
+    body("subject").trim().notEmpty().withMessage("Subject is required"),
+    body("message").trim().notEmpty().withMessage("Message is required")
+  ],
+  validateRequest,
+  submitContactMessage
+);
+router.get("/contact", protect, authorize("admin"), getContactMessages);
+
+module.exports = router;

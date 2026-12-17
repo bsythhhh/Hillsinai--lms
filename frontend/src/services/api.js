@@ -1,0 +1,161 @@
+import axios from "axios";
+
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+
+const apiClient = axios.create({
+  baseURL: API_BASE,
+  timeout: 15000
+});
+
+let onUnauthorizedCallback = null;
+
+export function setUnauthorizedHandler(fn) {
+  onUnauthorizedCallback = fn;
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem("hillsinai_jwt_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && typeof onUnauthorizedCallback === "function") {
+      onUnauthorizedCallback();
+    }
+    const message = error?.response?.data?.message || error.message || "Request failed";
+    return Promise.reject(new Error(message));
+  }
+);
+
+export const api = {
+  health: () => apiClient.get("/health").then((r) => r.data),
+  login: (identifier, password) =>
+    apiClient.post("/auth/login", { identifier, password }).then((r) => r.data),
+  me: () => apiClient.get("/auth/me").then((r) => r.data),
+  getOverview: () => apiClient.get("/dashboard/overview").then((r) => r.data),
+
+  // Students
+  getStudents: (params) => apiClient.get("/students", { params }).then((r) => r.data),
+  createStudent: (payload) => apiClient.post("/students", payload).then((r) => r.data),
+  updateStudent: (id, payload) => apiClient.put(`/students/${id}`, payload).then((r) => r.data),
+  deleteStudent: (id) => apiClient.delete(`/students/${id}`).then((r) => r.data),
+
+  // Staff & Teacher Profile
+  getStaff: (params) => apiClient.get("/staff", { params }).then((r) => r.data),
+  createStaff: (payload) => apiClient.post("/staff", payload).then((r) => r.data),
+  updateStaff: (id, payload) => apiClient.put(`/staff/${id}`, payload).then((r) => r.data),
+  markStaffAttendance: (date, entries) =>
+    apiClient.post("/staff/attendance", { date, entries }).then((r) => r.data),
+  toggleStaffStatus: (id) => apiClient.patch(`/staff/${id}/status`).then((r) => r.data),
+  deleteStaff: (id) => apiClient.delete(`/staff/${id}`).then((r) => r.data),
+  getMyTeacherProfile: () => apiClient.get("/staff/profile/me").then((r) => r.data),
+  getSubstitutions: (params) => apiClient.get("/staff/substitutions", { params }).then((r) => r.data),
+  assignSubstitution: (payload) => apiClient.post("/staff/substitutions", payload).then((r) => r.data),
+  deleteSubstitution: (id) => apiClient.delete(`/staff/substitutions/${id}`).then((r) => r.data),
+
+  // Attendance & Leaves
+  getAttendance: (params) => apiClient.get("/attendance", { params }).then((r) => r.data),
+  getStudentAttendanceSummary: (studentId) =>
+    apiClient.get(`/attendance/student/${studentId}`).then((r) => r.data),
+  markAttendance: (entries) => apiClient.post("/attendance/mark", { entries }).then((r) => r.data),
+  getLeaves: (params) => apiClient.get("/leaves", { params }).then((r) => r.data),
+  submitLeave: (payload) => apiClient.post("/leaves", payload).then((r) => r.data),
+  approveLeave: (id) => apiClient.patch(`/leaves/${id}/approve`).then((r) => r.data),
+
+  // Assignments
+  getAssignments: (params) => apiClient.get("/assignments", { params }).then((r) => r.data),
+  createAssignment: (payload) =>
+    apiClient
+      .post(
+        "/assignments",
+        payload,
+        payload instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined
+      )
+      .then((r) => r.data),
+  submitAssignment: (id, payload) =>
+    apiClient.post(`/assignments/${id}/submit`, payload).then((r) => r.data),
+  deleteAssignment: (id) => apiClient.delete(`/assignments/${id}`).then((r) => r.data),
+
+  // Materials (with multer multipart upload)
+  getMaterials: (params) => apiClient.get("/materials", { params }).then((r) => r.data),
+  createMaterial: (formData) =>
+    apiClient
+      .post("/materials", formData, { headers: { "Content-Type": "multipart/form-data" } })
+      .then((r) => r.data),
+  downloadMaterialBlob: (id) =>
+    apiClient.get(`/materials/${id}/download`, { responseType: "blob" }).then((r) => r.data),
+  deleteMaterial: (id) => apiClient.delete(`/materials/${id}`).then((r) => r.data),
+
+  // Quizzes & Proctoring
+  getQuizzes: (params) => apiClient.get("/quizzes", { params }).then((r) => r.data),
+  createQuiz: (payload) => apiClient.post("/quizzes", payload).then((r) => r.data),
+  startQuiz: (id) => apiClient.post(`/quizzes/${id}/start`).then((r) => r.data),
+  flagMalpractice: (id, reason) =>
+    apiClient.post(`/quizzes/${id}/malpractice`, { reason }).then((r) => r.data),
+  submitQuiz: (id, payload) => apiClient.post(`/quizzes/${id}/submit`, payload).then((r) => r.data),
+  getQuizResults: (id) => apiClient.get(`/quizzes/${id}/results`).then((r) => r.data),
+  togglePublishQuiz: (id) => apiClient.patch(`/quizzes/${id}/publish`).then((r) => r.data),
+  deleteQuiz: (id) => apiClient.delete(`/quizzes/${id}`).then((r) => r.data),
+
+  // Exams
+  getExams: (params) => apiClient.get("/exams", { params }).then((r) => r.data),
+  createExam: (payload) => apiClient.post("/exams", payload).then((r) => r.data),
+  updateExam: (id, payload) => apiClient.put(`/exams/${id}`, payload).then((r) => r.data),
+  deleteExam: (id) => apiClient.delete(`/exams/${id}`).then((r) => r.data),
+
+  // Fees
+  getFees: () => apiClient.get("/fees").then((r) => r.data),
+  createFee: (payload) => apiClient.post("/fees", payload).then((r) => r.data),
+  publishSemesterFee: (payload) =>
+    apiClient.post("/fees/publish-semester", payload).then((r) => r.data),
+  updateFee: (id, payload) => apiClient.put(`/fees/${id}`, payload).then((r) => r.data),
+  deleteFee: (id) => apiClient.delete(`/fees/${id}`).then((r) => r.data),
+
+  // Teaching Logs
+  getTeachingLogs: (params) => apiClient.get("/teaching-logs", { params }).then((r) => r.data),
+  createTeachingLog: (payload) => apiClient.post("/teaching-logs", payload).then((r) => r.data),
+  reviewTeachingLog: (id) => apiClient.patch(`/teaching-logs/${id}/review`).then((r) => r.data),
+  deleteTeachingLog: (id) => apiClient.delete(`/teaching-logs/${id}`).then((r) => r.data),
+
+  // Live Classes & Notifications
+  getLiveClasses: (params) => apiClient.get("/live-classes", { params }).then((r) => r.data),
+  createLiveClass: (payload) => apiClient.post("/live-classes", payload).then((r) => r.data),
+  deleteLiveClass: (id) => apiClient.delete(`/live-classes/${id}`).then((r) => r.data),
+  getNotifications: () => apiClient.get("/notifications").then((r) => r.data),
+  getVapidPublicKey: () => apiClient.get("/notifications/vapid-public-key").then((r) => r.data),
+  subscribePush: (subscription) => apiClient.post("/notifications/subscribe", { subscription }).then((r) => r.data),
+  markNotificationRead: (id) => apiClient.patch(`/notifications/${id}/read`).then((r) => r.data),
+  markAllNotificationsRead: () => apiClient.patch("/notifications/read-all").then((r) => r.data),
+
+  // Doubts & Performance Reviews
+  getDoubts: () => apiClient.get("/doubts").then((r) => r.data),
+  createDoubt: (payload) => apiClient.post("/doubts", payload).then((r) => r.data),
+  answerDoubt: (id, answer) => apiClient.patch(`/doubts/${id}/answer`, { answer }).then((r) => r.data),
+  deleteDoubt: (id) => apiClient.delete(`/doubts/${id}`).then((r) => r.data),
+  getPerformanceReviews: (params) => apiClient.get("/performance", { params }).then((r) => r.data),
+  createPerformanceReview: (payload) => apiClient.post("/performance", payload).then((r) => r.data),
+  deletePerformanceReview: (id) => apiClient.delete(`/performance/${id}`).then((r) => r.data),
+  sendTeacherAlert: (payload) => apiClient.post("/notifications/alert-teacher", payload).then((r) => r.data),
+
+  // Holidays & Academic Calendar
+  getHolidays: () => apiClient.get("/holidays").then((r) => r.data),
+  createHoliday: (payload) => apiClient.post("/holidays", payload).then((r) => r.data),
+  deleteHoliday: (id) => apiClient.delete(`/holidays/${id}`).then((r) => r.data),
+
+  // Updates & Contact
+  getUpdates: () => apiClient.get("/updates").then((r) => r.data),
+  createUpdate: (payload) =>
+    payload instanceof FormData
+      ? apiClient.post("/updates", payload, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data)
+      : apiClient.post("/updates", payload).then((r) => r.data),
+  toggleEventRegistration: (id) => apiClient.post(`/updates/${id}/register`).then((r) => r.data),
+  deleteUpdate: (id) => apiClient.delete(`/updates/${id}`).then((r) => r.data),
+  submitContact: (payload) => apiClient.post("/contact", payload).then((r) => r.data)
+};
+
+export default apiClient;

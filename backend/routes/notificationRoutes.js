@@ -1,0 +1,23 @@
+const express = require("express");
+const {
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  vapidPublicKey,
+  subscribePush,
+  unsubscribePush,
+  sendTeacherAlert
+} = require("../controllers/notificationController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+
+const router = express.Router();
+
+router.get("/notifications", protect, getNotifications);
+router.post("/notifications/alert-teacher", protect, authorize("coordinator", "admin"), sendTeacherAlert);
+router.get("/notifications/vapid-public-key", protect, vapidPublicKey);
+router.post("/notifications/subscribe", protect, subscribePush);
+router.post("/notifications/unsubscribe", protect, unsubscribePush);
+router.patch("/notifications/read-all", protect, markAllNotificationsRead);
+router.patch("/notifications/:id/read", protect, markNotificationRead);
+
+module.exports = router;

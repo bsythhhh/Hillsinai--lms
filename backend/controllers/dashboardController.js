@@ -1,0 +1,59 @@
+const Student = require("../models/Student");
+const User = require("../models/User");
+const Attendance = require("../models/Attendance");
+const Assignment = require("../models/Assignment");
+const Fee = require("../models/Fee");
+const EventUpdate = require("../models/EventUpdate");
+const TeachingLog = require("../models/TeachingLog");
+
+const getDashboardOverview = async (req, res, next) => {
+    try {
+        const today = new Date().toISOString().slice(0, 10);
+
+        const [
+            totalStudents,
+            totalTeachers,
+            presentTeachers,
+            todayAttendance,
+            activeAssignments,
+            pendingFeesCount,
+            recentEvents,
+            recentAssignments,
+            teachingLogs
+        ] = await Promise.all([
+            Student.countDocuments(),
+            User.countDocuments({ role: "teacher" }),
+            User.countDocuments({ role: "teacher", staffStatus: "Present" }),
+            Attendance.find({ date: today }),
+            Assignment.countDocuments(),
+            Fee.countDocuments({ status: "Pending" }),
+            EventUpdate.find().sort({ createdAt: -1 }).limit(3),
+            Assignment.find().sort({ createdAt: -1 }).limit(3),
+            req.user.role === "admin" ? TeachingLog.find().sort({ createdAt: -1 }).limit(5) : Promise.resolve([])
+        ]);
+
+        const presentToday = todayAttendance.filter((a) => a.status === "Present").length;
+        const attendancePct = todayAttendance.length ? Math.round((presentToday / todayAttendance.length) * 100) : 0;
+
+        res.json({
+            success: true,
+            data: {
+                kpis: {
+                    totalStudents,
+                    totalTeachers,
+                    presentTeachers,
+                    attendancePct,
+                    activeAssignments,
+                    pendingFeesCount
+                },
+                recentEvents,
+                recentAssignments,
+                teachingLogs
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { getDashboardOverview };

@@ -1,0 +1,677 @@
+:root {
+    --bg-cream: #F7F8F4;
+    --bg-ivory: #FCFDFB;
+    --bg-sage-soft: #DFE9DB;
+    --sage: #91AA86;
+    --sage-muted: #768D6F;
+    --sage-deep: #5E6E5A;
+    --forest: #344535;
+    --forest-dark: #1E2B1F;
+    --champagne: #B9A372;
+    --champagne-glow: rgba(185, 163, 114, 0.36);
+    --white: #FFFFFF;
+    --border-soft: rgba(145, 170, 134, 0.32);
+    --shadow-card: 0 22px 54px rgba(34, 48, 35, 0.09), 0 4px 14px rgba(34, 48, 35, 0.04);
+}
+
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    text-decoration: none;
+    list-style: none;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--bg-cream);
+    color: var(--forest);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+/* Section & Layered Botanical Architectural Background */
+.orbit-gallery {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    padding: 76px 0 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 12% 12%, rgba(223, 233, 219, 0.92) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(185, 163, 114, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 82% 18%, rgba(145, 170, 134, 0.18) 0%, transparent 42%),
+        var(--bg-cream);
+}
+
+.gallery-bg-pattern {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(52, 69, 53, 0.08) 1px, transparent 1px);
+    background-size: 30px 30px;
+    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 20%, transparent 82%);
+    -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 20%, transparent 82%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.gallery-bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    pointer-events: none;
+    z-index: 0;
+    animation: floatOrb 14s ease-in-out infinite alternate;
+}
+
+.gallery-bg-orb--1 {
+    width: 390px;
+    height: 390px;
+    top: -110px;
+    right: -90px;
+    background: rgba(145, 170, 134, 0.24);
+}
+
+.gallery-bg-orb--2 {
+    width: 340px;
+    height: 340px;
+    bottom: -100px;
+    left: -80px;
+    background: rgba(223, 233, 219, 0.95);
+    animation-delay: -6s;
+}
+
+.gallery-wrapper {
+    position: relative;
+    z-index: 2;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* Heading */
+.gallery-heading {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 48px;
+}
+
+.eyebrow-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.eyebrow-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--forest-dark);
+    background: rgba(255, 255, 255, 0.88);
+    border: 1.5px solid var(--champagne);
+    box-shadow: 0 4px 14px rgba(185, 163, 114, 0.22);
+}
+
+.eyebrow-line {
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--champagne), rgba(145, 170, 134, 0.4));
+}
+
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(145, 170, 134, 0.42);
+    box-shadow: 0 4px 16px rgba(52, 69, 53, 0.05);
+    color: var(--forest);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--sage);
+    box-shadow: 0 0 0 0 rgba(145, 170, 134, 0.75);
+    animation: pulseDot 2.3s infinite;
+}
+
+.gallery-heading h1 {
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--forest);
+    line-height: 1.12;
+}
+
+.heading-break {
+    display: block;
+    margin-top: 2px;
+}
+
+/* Floating + Shimmering + Shadow Animation matching index.css */
+.orbit-float-word {
+    position: relative;
+    display: inline-block;
+    padding: 0 10px 14px 6px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 1.12em;
+    letter-spacing: -0.01em;
+    background: linear-gradient(112deg,
+            var(--forest-dark) 0%,
+            #557253 32%,
+            var(--champagne) 50%,
+            #557253 68%,
+            var(--forest-dark) 100%);
+    background-size: 240% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    will-change: transform;
+    animation:
+        wordShimmer 5.2s linear infinite,
+        wordFloat 3.6s ease-in-out infinite;
+}
+
+.orbit-float-word span {
+    color: var(--champagne);
+    -webkit-text-fill-color: var(--champagne);
+    display: inline-block;
+    animation: dotBounce 3.2s ease-in-out infinite;
+}
+
+.orbit-float-word::after {
+    content: "";
+    position: absolute;
+    left: 12%;
+    bottom: 3px;
+    width: 76%;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(30, 43, 31, 0.22) 0%, transparent 72%);
+    filter: blur(2.5px);
+    transform-origin: center;
+    pointer-events: none;
+    animation: wordShadow 3.6s ease-in-out infinite;
+}
+
+.heading-ornament {
+    margin: 16px auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--sage), transparent);
+    position: relative;
+}
+
+.heading-ornament span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--champagne);
+    box-shadow: 0 0 0 4px var(--bg-cream);
+}
+
+/* Infinite Orbit Stage */
+.orbit-stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 26px 0 34px;
+}
+
+.orbit-viewport {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 34px 0 42px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+    outline: none;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.orbit-viewport.is-dragging {
+    cursor: grabbing;
+}
+
+.orbit-track {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: max-content;
+    will-change: transform;
+}
+
+/* Orbit Card */
+.orbit-card {
+    flex: 0 0 clamp(250px, 27vw, 330px);
+    aspect-ratio: 4 / 3.9;
+    position: relative;
+    transform-origin: center center;
+    will-change: transform, opacity, filter;
+    transition: z-index 0.1s linear;
+}
+
+.orbit-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    overflow: hidden;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1.5px solid rgba(145, 170, 134, 0.34);
+    box-shadow: var(--shadow-card);
+    transition:
+        border-color 0.35s ease,
+        box-shadow 0.4s ease,
+        background-color 0.35s ease;
+}
+
+.orbit-card.is-center .orbit-card-inner {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid var(--champagne);
+    box-shadow:
+        0 28px 64px rgba(30, 43, 31, 0.2),
+        0 0 38px var(--champagne-glow),
+        inset 0 0 0 1px rgba(185, 163, 114, 0.35);
+}
+
+.orbit-photo {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    border-radius: 19px;
+    display: block;
+}
+
+/* Automatically hide empty img until src="..." is filled in gallery.html */
+.orbit-photo[src=""],
+.orbit-photo:not([src]) {
+    display: none;
+}
+
+/* Stylish Placeholder Surface shown until photo is added */
+.orbit-placeholder {
+    position: absolute;
+    inset: 8px;
+    z-index: 1;
+    border-radius: 19px;
+    padding: 22px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    background:
+        radial-gradient(circle at 20% 18%, rgba(223, 233, 219, 0.85) 0%, transparent 55%),
+        radial-gradient(circle at 82% 85%, rgba(185, 163, 114, 0.22) 0%, transparent 52%),
+        linear-gradient(155deg, #2E3F2F 0%, var(--forest-dark) 100%);
+    color: var(--white);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.placeholder-num {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #DFC896;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(223, 200, 150, 0.3);
+}
+
+.placeholder-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(145, 170, 134, 0.18);
+    border: 1px solid rgba(223, 233, 219, 0.2);
+    color: #DFC896;
+    margin-bottom: 4px;
+    transition: transform 0.35s ease;
+}
+
+.placeholder-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.orbit-card.is-center .placeholder-icon {
+    transform: scale(1.08);
+    background: rgba(185, 163, 114, 0.24);
+}
+
+.orbit-placeholder strong {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+}
+
+.orbit-card-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(223, 200, 150, 0.24), transparent 65%);
+    transition: opacity 0.35s ease;
+}
+
+.orbit-card.is-center .orbit-card-glow {
+    opacity: 1;
+}
+
+/* Circular Left / Right Navigation Buttons */
+.orbit-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(30, 43, 31, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(30, 43, 31, 0.24);
+    transition:
+        transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+.orbit-nav--prev {
+    left: clamp(14px, 3vw, 36px);
+}
+
+.orbit-nav--next {
+    right: clamp(14px, 3vw, 36px);
+}
+
+.orbit-nav svg {
+    width: 20px;
+    height: 20px;
+}
+
+.orbit-nav:hover {
+    transform: translateY(-50%) scale(1.08);
+    background: var(--forest-dark);
+    border-color: var(--champagne);
+    box-shadow: 0 16px 34px rgba(30, 43, 31, 0.32);
+}
+
+.orbit-nav:active {
+    transform: translateY(-50%) scale(0.96);
+}
+
+/* Bottom Controls Hint */
+.orbit-controls-hint {
+    position: relative;
+    z-index: 2;
+    margin: 6px auto 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(145, 170, 134, 0.36);
+    color: var(--sage-deep);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(34, 48, 35, 0.05);
+}
+
+.hint-spark {
+    color: var(--champagne);
+    font-size: 0.85rem;
+}
+
+.hint-sep {
+    color: var(--sage);
+}
+
+/* Entrance & Keyframe Animations */
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    animation: fadeUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.reveal-delay-1 {
+    animation-delay: 0.15s;
+}
+
+.reveal-delay-2 {
+    animation-delay: 0.28s;
+}
+
+@keyframes fadeUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulseDot {
+    0% {
+        box-shadow: 0 0 0 0 rgba(145, 170, 134, 0.75);
+    }
+
+    70% {
+        box-shadow: 0 0 0 9px rgba(145, 170, 134, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(145, 170, 134, 0);
+    }
+}
+
+@keyframes dotBounce {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes wordShimmer {
+    0% {
+        background-position: 0% center;
+    }
+
+    100% {
+        background-position: 240% center;
+    }
+}
+
+@keyframes wordFloat {
+
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) rotate(-0.8deg);
+    }
+
+    50% {
+        transform: translate3d(0, -10px, 0) rotate(0.8deg);
+    }
+}
+
+@keyframes wordShadow {
+
+    0%,
+    100% {
+        transform: scaleX(1) scaleY(1);
+        opacity: 0.75;
+    }
+
+    50% {
+        transform: scaleX(0.72) scaleY(0.8);
+        opacity: 0.35;
+    }
+}
+
+@keyframes floatOrb {
+    0% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    100% {
+        transform: translate(26px, 20px) scale(1.08);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .orbit-gallery {
+        padding: 58px 0 64px;
+    }
+
+    .gallery-heading {
+        margin-bottom: 32px;
+    }
+
+    .eyebrow-line {
+        width: 20px;
+    }
+
+    .orbit-card {
+        flex: 0 0 clamp(230px, 64vw, 290px);
+    }
+
+    .orbit-track {
+        gap: 16px;
+    }
+
+    .orbit-nav {
+        width: 42px;
+        height: 42px;
+    }
+
+    .orbit-controls-hint {
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        padding: 8px 14px;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .orbit-card {
+        flex: 0 0 80vw;
+    }
+
+    .orbit-nav {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+@media (max-width: 360px) {
+    .orbit-gallery {
+        padding: 40px 0 48px;
+    }
+
+    .orbit-card {
+        flex: 0 0 84vw;
+    }
+
+    .orbit-nav-prev {
+        left: 6px;
+    }
+
+    .orbit-nav-next {
+        right: 6px;
+    }
+
+    .orbit-controls-hint {
+        font-size: 0.6rem;
+        padding: 6px 10px;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .reveal {
+        opacity: 1;
+        transform: none;
+    }
+}

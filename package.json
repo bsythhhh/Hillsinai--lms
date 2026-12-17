@@ -1,0 +1,16 @@
+{
+  "name": "hillsinai-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hillsinai Finishing School & Smart Campus Portal (React + Vite + Express + MongoDB)",
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"green,cyan\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "seed": "npm --prefix backend run seed",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "smoke-test": "node backend/scripts/smoke-test.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

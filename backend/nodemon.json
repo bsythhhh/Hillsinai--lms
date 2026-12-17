@@ -1,0 +1,5 @@
+{
+  "watch": ["server.js", "seed.js", "config", "controllers", "middleware", "models", "routes", "utils"],
+  "ignore": ["uploads/*", "scripts/*", "*.log"],
+  "delay": "800"
+}
