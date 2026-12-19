@@ -173,8 +173,8 @@ async function seedDatabase({ force = true } = {}) {
       teacher: "Anuprabha",
       teacherId: "STF-101",
       durationMins: 10,
-      startTime: `${TODAY}T00:00`,
-      endTime: "2027-12-31T23:59",
+      startTime: new Date(`${TODAY}T00:00:00+05:30`).toISOString(),
+      endTime: new Date("2027-12-31T23:59:59+05:30").toISOString(),
       resultsPublished: false,
       date: TODAY,
       questions: [

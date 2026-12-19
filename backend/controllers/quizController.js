@@ -3,6 +3,32 @@ const QuizAttempt = require("../models/QuizAttempt");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 
+const DEFAULT_CAMPUS_UTC_OFFSET_MINS = Number(process.env.CAMPUS_TZ_OFFSET_MINUTES ?? 330);
+
+function parseQuizTimestampMs(val, utcOffsetMins = DEFAULT_CAMPUS_UTC_OFFSET_MINS) {
+  if (!val) return NaN;
+  const str = String(val).trim();
+  if (!str) return NaN;
+  // If timezone is already explicit (Z or +HH:MM / -HH:MM), parse directly as UTC epoch ms
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(str)) {
+    return Date.parse(str);
+  }
+  // Legacy naive datetime-local string (YYYY-MM-DDTHH:mm[:ss]): interpret in campus local timezone
+  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (match) {
+    const [, y, m, d, hh, mm, ss = "0"] = match;
+    const utcGuess = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss));
+    return utcGuess - utcOffsetMins * 60000;
+  }
+  return Date.parse(str);
+}
+
+function toUtcIsoString(val, utcOffsetMins = DEFAULT_CAMPUS_UTC_OFFSET_MINS) {
+  if (!val) return "";
+  const ms = parseQuizTimestampMs(val, utcOffsetMins);
+  return Number.isNaN(ms) ? String(val) : new Date(ms).toISOString();
+}
+
 function shuffleIndices(length) {
   const arr = Array.from({ length }, (_, i) => i);
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -59,6 +85,8 @@ const getQuizzes = async (req, res, next) => {
 
     const enriched = quizzes.map((q) => {
       const obj = q.toObject();
+      if (obj.startTime) obj.startTime = toUtcIsoString(obj.startTime);
+      if (obj.endTime) obj.endTime = toUtcIsoString(obj.endTime);
       const qAttempts = attempts.filter((a) => String(a.quizId) === String(q._id));
       if (req.user.role === "student") {
         const myAttempt = qAttempts[0] || null;
@@ -93,6 +121,17 @@ const createQuiz = async (req, res, next) => {
         });
       }
     }
+    const normalizedStart = toUtcIsoString(startTime);
+    const normalizedEnd = toUtcIsoString(endTime);
+    const startMs = parseQuizTimestampMs(normalizedStart);
+    const endMs = parseQuizTimestampMs(normalizedEnd);
+    if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs <= startMs) {
+      return res.status(400).json({
+        success: false,
+        message: "Quiz End Time must be after Start Time."
+      });
+    }
+
     const quiz = await Quiz.create({
       title,
       subject,
@@ -100,8 +139,8 @@ const createQuiz = async (req, res, next) => {
       teacher: req.user.name,
       teacherId: req.user.campusId || "",
       durationMins: Number(durationMins) || 10,
-      startTime: startTime || "",
-      endTime: endTime || "",
+      startTime: normalizedStart,
+      endTime: normalizedEnd,
       resultsPublished: false,
       date: new Date().toISOString().slice(0, 10),
       questions
@@ -128,10 +167,12 @@ const startQuizAttempt = async (req, res, next) => {
     if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
 
     const nowMs = Date.now();
-    if (quiz.startTime && nowMs < new Date(quiz.startTime).getTime()) {
+    const startMs = parseQuizTimestampMs(quiz.startTime);
+    const endMs = parseQuizTimestampMs(quiz.endTime);
+    if (!Number.isNaN(startMs) && nowMs < startMs) {
       return res.status(400).json({ success: false, message: "Quiz has not started yet" });
     }
-    if (quiz.endTime && nowMs > new Date(quiz.endTime).getTime()) {
+    if (!Number.isNaN(endMs) && nowMs > endMs) {
       return res.status(400).json({ success: false, message: "Quiz window has ended" });
     }
 

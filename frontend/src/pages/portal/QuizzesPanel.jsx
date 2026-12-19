@@ -6,7 +6,12 @@ import Modal from "../../components/Modal";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
 import { getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
 
-const TODAY = new Date().toISOString().slice(0, 10);
+function getLocalToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+const TODAY = getLocalToday();
 
 function getQuizPhase(q, nowMs) {
   const startMs = q.startTime ? new Date(q.startTime).getTime() : NaN;
@@ -288,7 +293,12 @@ export default function QuizzesPanel({ showToast, subjectFilter }) {
   const handleCreateQuiz = async (e) => {
     e.preventDefault();
     try {
-      await api.createQuiz({ ...quizForm, questions });
+      const startIso = quizForm.startTime ? new Date(quizForm.startTime).toISOString() : "";
+      const endIso = quizForm.endTime ? new Date(quizForm.endTime).toISOString() : "";
+      if (startIso && endIso && new Date(endIso).getTime() <= new Date(startIso).getTime()) {
+        return showToast("End Time must be after Start Time", "error");
+      }
+      await api.createQuiz({ ...quizForm, startTime: startIso, endTime: endIso, questions });
       showToast(`Published quiz "${quizForm.title}"`);
       setCreateOpen(false);
       load();
