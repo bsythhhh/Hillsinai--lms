@@ -10,16 +10,22 @@ const {
 } = require("../controllers/updatesController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { validateRequest } = require("../middleware/errorMiddleware");
-const { uploadMaterial } = require("../middleware/uploadMiddleware");
+const { uploadMediaMemory } = require("../middleware/uploadMiddleware");
+const { streamGridFsMedia } = require("../utils/mediaStorage");
 
 const router = express.Router();
 
+router.get("/media/:id", streamGridFsMedia);
 router.get("/updates", getUpdates);
 router.post(
   "/updates",
   protect,
-  authorize("admin", "teacher", "media"),
-  uploadMaterial.single("media"),
+  authorize("admin", "coordinator", "teacher", "media"),
+  uploadMediaMemory.fields([
+    { name: "media", maxCount: 1 },
+    { name: "photo", maxCount: 1 },
+    { name: "videoFile", maxCount: 1 }
+  ]),
   [
     body("type").isIn(["College Event", "Sports Event", "Circular"]).withMessage("Invalid update type"),
     body("title").trim().notEmpty().withMessage("Title is required"),
@@ -31,7 +37,7 @@ router.post(
   createUpdate
 );
 router.post("/updates/:id/register", protect, authorize("student"), toggleEventRegistration);
-router.delete("/updates/:id", protect, authorize("admin", "teacher", "media"), deleteUpdate);
+router.delete("/updates/:id", protect, authorize("admin", "coordinator", "teacher", "media"), deleteUpdate);
 
 router.post(
   "/contact",

@@ -44,4 +44,21 @@ const uploadMaterial = multer({
   }
 });
 
-module.exports = { uploadMaterial, uploadDir };
+const uploadMediaMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (
+      allowedMimes.has(file.mimetype) ||
+      file.mimetype.startsWith("video/") ||
+      file.mimetype.startsWith("image/")
+    ) {
+      return cb(null, true);
+    }
+    const err = new Error("Unsupported media type. Upload an image or video file.");
+    err.statusCode = 400;
+    return cb(err);
+  }
+});
+
+module.exports = { uploadMaterial, uploadMediaMemory, uploadDir };

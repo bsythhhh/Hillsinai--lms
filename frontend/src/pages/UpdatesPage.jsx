@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../services/api";
+import { api, resolveMediaUrl } from "../services/api";
 
 const FALLBACK_UPDATES = [
   { id: "EVT-1", type: "College Event", title: "Sama Graa – The Art of Admission & Retention", date: "2026-12-05", venue: "Knowledge City Auditorium", desc: "Intensive training programme for educational leaders, principals and academic teams.", registered: [], img: "/images/samagra.jpeg" },
@@ -180,9 +180,16 @@ export default function UpdatesPage() {
                 <article key={ev._id || ev.id} className="u-card">
                   <div className="u-media">
                     {ev.video ? (
-                      <video controls src={ev.video} style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }} />
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        poster={resolveMediaUrl(ev.img || "/images/w1.jpeg")}
+                        src={resolveMediaUrl(ev.video)}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }}
+                      />
                     ) : (
-                      <img src={ev.img || "/images/w1.jpeg"} alt={ev.title} />
+                      <img src={resolveMediaUrl(ev.img || "/images/w1.jpeg")} alt={ev.title} />
                     )}
                     <span className="u-type">{ev.type}</span>
                     {isUpcoming && <span className="u-upcoming">Upcoming</span>}
@@ -193,7 +200,7 @@ export default function UpdatesPage() {
                     <p>{ev.desc}</p>
                     <div className="u-meta">
                       <span><i className="fa-solid fa-location-dot" /> {ev.venue}</span>
-                      <span><i className="fa-solid fa-users" /> {(ev.registered || []).length} Registered</span>
+                      <span><i className="fa-solid fa-users" /> {(ev.registeredStudentIds || ev.registered || []).length} Registered</span>
                     </div>
                   </div>
                 </article>

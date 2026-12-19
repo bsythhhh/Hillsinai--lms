@@ -1,6 +1,7 @@
 const EventUpdate = require("../models/EventUpdate");
 const ContactMessage = require("../models/ContactMessage");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
+const { uploadBufferToPersistentStorage, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 
 const getUpdates = async (req, res, next) => {
     try {
@@ -16,14 +17,26 @@ const getUpdates = async (req, res, next) => {
 const createUpdate = async (req, res, next) => {
     try {
         const payload = { ...req.body };
-        if (req.file) {
-            const uploadedUrl = `/uploads/${req.file.filename}`;
-            if (req.file.mimetype && req.file.mimetype.startsWith("video/")) {
-                payload.video = uploadedUrl;
+        const filesToProcess = [];
+        if (req.file) filesToProcess.push(req.file);
+        if (req.files && typeof req.files === "object") {
+            ["photo", "videoFile", "media"].forEach((key) => {
+                if (Array.isArray(req.files[key])) {
+                    req.files[key].forEach((f) => filesToProcess.push(f));
+                }
+            });
+        }
+
+        for (const file of filesToProcess) {
+            const uploaded = await uploadBufferToPersistentStorage(file);
+            if (!uploaded?.url) continue;
+            if (file.mimetype && file.mimetype.startsWith("video/")) {
+                payload.video = uploaded.url;
             } else {
-                payload.img = uploadedUrl;
+                payload.img = uploaded.url;
             }
         }
+
         const update = await EventUpdate.create(payload);
         await createNotification({
             title: `${update.type}: ${update.title}`,
@@ -65,7 +78,11 @@ const deleteUpdate = async (req, res, next) => {
     try {
         const item = await EventUpdate.findByIdAndDelete(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: "Update not found" });
-        await removeNotificationsBySource(req.params.id);
+        await Promise.all([
+            removeNotificationsBySource(req.params.id),
+            deleteStoredMediaByUrl(item.img),
+            deleteStoredMediaByUrl(item.video)
+        ]);
         res.json({ success: true, message: "Update removed" });
     } catch (error) {
         next(error);

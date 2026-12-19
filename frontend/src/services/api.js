@@ -2,6 +2,25 @@ import axios from "axios";
 
 const API_BASE = import.meta.env.VITE_API_URL || "https://hillsinai-backend.onrender.com/api";
 
+export function resolveMediaUrl(url) {
+  if (!url) return "";
+  const str = String(url).trim();
+  if (!str) return "";
+  if (/^(https?:|data:|blob:)/i.test(str)) return str;
+  if (str.startsWith("/api/") || str.startsWith("/uploads/")) {
+    if (/^https?:\/\//i.test(API_BASE)) {
+      try {
+        const origin = new URL(API_BASE).origin;
+        return `${origin}${str}`;
+      } catch {
+        return str;
+      }
+    }
+    return str;
+  }
+  return str;
+}
+
 const apiClient = axios.create({
   baseURL: API_BASE,
   timeout: 15000
@@ -151,7 +170,7 @@ export const api = {
   getUpdates: () => apiClient.get("/updates").then((r) => r.data),
   createUpdate: (payload) =>
     payload instanceof FormData
-      ? apiClient.post("/updates", payload, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data)
+      ? apiClient.post("/updates", payload, { timeout: 120000 }).then((r) => r.data)
       : apiClient.post("/updates", payload).then((r) => r.data),
   toggleEventRegistration: (id) => apiClient.post(`/updates/${id}/register`).then((r) => r.data),
   deleteUpdate: (id) => apiClient.delete(`/updates/${id}`).then((r) => r.data),

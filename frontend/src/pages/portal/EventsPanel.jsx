@@ -1,21 +1,37 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, resolveMediaUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../../components/Modal";
 
-const TODAY = new Date().toISOString().slice(0, 10);
+function getLocalToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+const TODAY = getLocalToday();
 
 export default function EventsPanel({ showToast }) {
   const { user } = useAuth();
-  const canManage = ["media"].includes(user?.role);
+  const canManage = ["admin", "coordinator", "media"].includes(user?.role);
   const isStudent = user?.role === "student";
 
   const [events, setEvents] = useState([]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [publishing, setPublishing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", type: "College Event", date: TODAY, venue: "", img: "/images/campus1.jpeg", video: "", mediaFile: null, desc: "" });
+  const [form, setForm] = useState({
+    title: "",
+    type: "College Event",
+    date: TODAY,
+    venue: "",
+    img: "/images/campus1.jpeg",
+    video: "",
+    photoFile: null,
+    videoFile: null,
+    desc: ""
+  });
 
   const load = async () => {
     setLoading(true);
@@ -35,6 +51,7 @@ export default function EventsPanel({ showToast }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    setPublishing(true);
     try {
       const fd = new FormData();
       fd.append("title", form.title);
@@ -44,15 +61,28 @@ export default function EventsPanel({ showToast }) {
       fd.append("img", form.img || "/images/campus1.jpeg");
       fd.append("video", form.video || "");
       fd.append("desc", form.desc);
-      if (form.mediaFile) fd.append("media", form.mediaFile);
+      if (form.photoFile) fd.append("photo", form.photoFile);
+      if (form.videoFile) fd.append("videoFile", form.videoFile);
 
       await api.createUpdate(fd);
       showToast(`Published "${form.title}"`);
       setModalOpen(false);
-      setForm({ title: "", type: "College Event", date: TODAY, venue: "", img: "/images/campus1.jpeg", video: "", mediaFile: null, desc: "" });
+      setForm({
+        title: "",
+        type: "College Event",
+        date: TODAY,
+        venue: "",
+        img: "/images/campus1.jpeg",
+        video: "",
+        photoFile: null,
+        videoFile: null,
+        desc: ""
+      });
       load();
     } catch (err) {
       showToast(err.message, "error");
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -96,22 +126,32 @@ export default function EventsPanel({ showToast }) {
       {loading ? <p>Loading events...</p> : (
         <div className="cards-grid">
           {filtered.map((ev) => {
-            const myId = user?.studentId || user?.campusId;
-            const isReg = (ev.registered || []).includes(myId);
+            const myId = user?.studentId || user?.campusId || user?.id || user?._id;
+            const regList = ev.registeredStudentIds || ev.registered || [];
+            const isReg = regList.includes(myId);
+            const videoSrc = resolveMediaUrl(ev.video);
+            const imgSrc = resolveMediaUrl(ev.img || "/images/campus1.jpeg");
             return (
               <article key={ev._id} className="item-card event-news-card">
                 <div className="event-news-media">
-                  {ev.video ? (
-                    <video controls src={ev.video} style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }} />
+                  {videoSrc ? (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      poster={imgSrc}
+                      src={videoSrc}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", background: "#000" }}
+                    />
                   ) : (
-                    <img src={ev.img || "/images/campus1.jpeg"} alt={ev.title} />
+                    <img src={imgSrc} alt={ev.title} />
                   )}
                   <span className="event-news-badge">{ev.type}</span>
                 </div>
                 <div className="event-news-body">
                   <div className="item-card-top">
                     <span className="badge badge-warn">{ev.date}</span>
-                    <span className="badge badge-sage">{(ev.registered || []).length} Registered</span>
+                    <span className="badge badge-sage">{regList.length} Registered</span>
                   </div>
                   <h3>{ev.title}</h3>
                   <p>{ev.desc}</p>
@@ -141,15 +181,33 @@ export default function EventsPanel({ showToast }) {
           </div>
           <div><label>Venue / Office</label><input value={form.venue} onChange={(e) => setForm((p) => ({ ...p, venue: e.target.value }))} required /></div>
           <div className="modal-form-row">
-            <div><label>Upload Photo</label><input type="file" accept="image/*" onChange={(e) => setForm((p) => ({ ...p, mediaFile: e.target.files?.[0] || null }))} /></div>
-            <div><label>Upload Video</label><input type="file" accept="video/*" onChange={(e) => setForm((p) => ({ ...p, mediaFile: e.target.files?.[0] || null }))} /></div>
+            <div>
+              <label>Upload Photo</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setForm((p) => ({ ...p, photoFile: e.target.files?.[0] || null }))}
+              />
+              {form.photoFile && <small style={{ color: "#166534" }}>Selected: {form.photoFile.name}</small>}
+            </div>
+            <div>
+              <label>Upload Video</label>
+              <input
+                type="file"
+                accept="video/*"
+                onChange={(e) => setForm((p) => ({ ...p, videoFile: e.target.files?.[0] || null }))}
+              />
+              {form.videoFile && <small style={{ color: "#166534" }}>Selected: {form.videoFile.name}</small>}
+            </div>
           </div>
           <div className="modal-form-row">
             <div><label>Or Image Path / URL</label><input value={form.img} onChange={(e) => setForm((p) => ({ ...p, img: e.target.value }))} /></div>
             <div><label>Or Video Link / URL</label><input value={form.video} onChange={(e) => setForm((p) => ({ ...p, video: e.target.value }))} placeholder="https://... (optional)" /></div>
           </div>
           <div><label>Details</label><textarea rows={3} value={form.desc} onChange={(e) => setForm((p) => ({ ...p, desc: e.target.value }))} required /></div>
-          <button type="submit" className="btn-primary btn-full">Publish</button>
+          <button type="submit" className="btn-primary btn-full" disabled={publishing}>
+            {publishing ? "Uploading & Publishing..." : "Publish"}
+          </button>
         </form>
       </Modal>
     </div>

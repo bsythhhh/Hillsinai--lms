@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../services/api";
+import { api, resolveMediaUrl } from "../services/api";
 import "../styles/home.css";
 
 const DEPT_DETAILS = {
@@ -162,7 +162,7 @@ function mapUpdateToStory(ev) {
     title: ev.title,
     date: ev.date,
     badge: ev.date,
-    image: ev.img || "/images/campus1.jpeg",
+    image: resolveMediaUrl(ev.img) || "/images/campus1.jpeg",
     shortDesc: ev.desc,
     fullDesc: `${ev.desc}${ev.venue ? ` Venue: ${ev.venue}.` : ""}`
   };
