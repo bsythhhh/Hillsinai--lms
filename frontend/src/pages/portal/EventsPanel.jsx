@@ -27,7 +27,7 @@ export default function EventsPanel({ showToast }) {
     type: "College Event",
     date: TODAY,
     venue: "",
-    img: "/images/campus1.jpeg",
+    img: "",
     video: "",
     photoFile: null,
     videoFile: null,
@@ -61,8 +61,8 @@ export default function EventsPanel({ showToast }) {
       fd.append("type", form.type);
       fd.append("date", form.date);
       fd.append("venue", form.venue);
-      fd.append("img", form.img || "/images/campus1.jpeg");
-      fd.append("video", form.video || "");
+      if (form.img && form.img.trim()) fd.append("img", form.img.trim());
+      if (form.video && form.video.trim()) fd.append("video", form.video.trim());
       fd.append("desc", form.desc);
       if (form.photoFile) fd.append("photo", form.photoFile);
       if (form.videoFile) fd.append("videoFile", form.videoFile);
@@ -79,7 +79,7 @@ export default function EventsPanel({ showToast }) {
         type: "College Event",
         date: TODAY,
         venue: "",
-        img: "/images/campus1.jpeg",
+        img: "",
         video: "",
         photoFile: null,
         videoFile: null,
@@ -209,7 +209,7 @@ export default function EventsPanel({ showToast }) {
             </div>
           </div>
           <div className="modal-form-row">
-            <div><label>Or Image Path / URL</label><input value={form.img} onChange={(e) => setForm((p) => ({ ...p, img: e.target.value }))} /></div>
+            <div><label>Or Image Path / URL</label><input value={form.img} onChange={(e) => setForm((p) => ({ ...p, img: e.target.value }))} placeholder="https://... (optional)" /></div>
             <div><label>Or Video Link / URL</label><input value={form.video} onChange={(e) => setForm((p) => ({ ...p, video: e.target.value }))} placeholder="https://... (optional)" /></div>
           </div>
           <div><label>Details</label><textarea rows={3} value={form.desc} onChange={(e) => setForm((p) => ({ ...p, desc: e.target.value }))} required /></div>

@@ -281,6 +281,7 @@ export default function AttendancePanel({ showToast }) {
   );
   const slotMap = { ...savedSlotMap, ...draftMarks };
   const hasUnsavedMarks = Object.keys(draftMarks).length > 0;
+  const isSlotSubmitted = students.length > 0 && students.every((s) => savedSlotMap[s.studentId]) && !hasUnsavedMarks;
   const presentCount = students.filter((s) => slotMap[s.studentId] === "Present").length;
   const absentCount = students.filter((s) => slotMap[s.studentId] === "Absent").length;
 
@@ -308,11 +309,12 @@ export default function AttendancePanel({ showToast }) {
                 <button type="button" className="btn-soft" onClick={() => handleMarkAll("Absent")}>All Absent</button>
                 <button
                   type="button"
-                  className="btn-primary"
-                  disabled={submittingAtt}
+                  className={isSlotSubmitted ? "btn-soft" : "btn-primary"}
+                  disabled={submittingAtt || isSlotSubmitted}
                   onClick={handleSubmitAttendance}
                 >
-                  <i className="fa-solid fa-paper-plane" /> {submittingAtt ? "Submitting..." : "Submit Attendance"}
+                  <i className={`fa-solid ${isSlotSubmitted ? "fa-circle-check" : "fa-paper-plane"}`} />{" "}
+                  {submittingAtt ? "Submitting..." : isSlotSubmitted ? "Submitted" : "Submit Attendance"}
                 </button>
               </>
             )}
@@ -406,18 +408,21 @@ export default function AttendancePanel({ showToast }) {
         </div>
         {canMark && activeSlot && !isMarkingBlocked && students.length > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
-            <span style={{ fontSize: 13, color: hasUnsavedMarks ? "#92400e" : "#4a5d4c", fontWeight: 600 }}>
-              {hasUnsavedMarks
+            <span style={{ fontSize: 13, color: isSlotSubmitted ? "#166534" : hasUnsavedMarks ? "#92400e" : "#4a5d4c", fontWeight: 600 }}>
+              {isSlotSubmitted
+                ? "Attendance submitted to Coordinator & Admin. Edit any student above if you need to update before 9:00 PM."
+                : hasUnsavedMarks
                 ? "You have unmarked/draft changes — click Submit Attendance to send to Coordinator & Admin."
                 : "Click Present / Absent for each student, then click Submit Attendance."}
             </span>
             <button
               type="button"
-              className="btn-primary"
-              disabled={submittingAtt}
+              className={isSlotSubmitted ? "btn-soft" : "btn-primary"}
+              disabled={submittingAtt || isSlotSubmitted}
               onClick={handleSubmitAttendance}
             >
-              <i className="fa-solid fa-paper-plane" /> {submittingAtt ? "Submitting..." : "Submit Attendance"}
+              <i className={`fa-solid ${isSlotSubmitted ? "fa-circle-check" : "fa-paper-plane"}`} />{" "}
+              {submittingAtt ? "Submitting..." : isSlotSubmitted ? "Submitted" : "Submit Attendance"}
             </button>
           </div>
         )}
