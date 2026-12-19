@@ -455,6 +455,7 @@ a {
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100dvh;
     background: linear-gradient(180deg, #1b261d 0%, #243326 100%);
     color: var(--cream);
     padding: 22px 16px;
@@ -536,9 +537,11 @@ a {
     padding: 0;
     animation: none;
     gap: 5px;
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
     overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
 }
 
 .nav-item {
@@ -593,6 +596,7 @@ a {
     gap: 8px;
     padding-top: 12px;
     border-top: 1px solid rgba(223, 233, 219, 0.14);
+    flex-shrink: 0;
 }
 
 .sidebar-action {
@@ -1586,9 +1590,19 @@ a {
     .mobile-only { display: grid; }
     .sidebar {
         position: fixed;
+        top: 0;
+        bottom: 0;
         left: 0;
+        height: 100dvh;
+        max-height: 100dvh;
+        padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+        gap: 12px;
         transform: translateX(-100%);
         transition: transform 0.32s var(--ease-spring);
+    }
+    .sidebar-brand,
+    .sidebar-user {
+        flex-shrink: 0;
     }
     .sidebar.is-open { transform: translateX(0); }
     .sidebar-backdrop.is-open {
