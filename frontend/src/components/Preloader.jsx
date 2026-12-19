@@ -158,7 +158,12 @@ export default function Preloader() {
   const { pathname } = useLocation();
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
-  const [useVideoLoader, setUseVideoLoader] = useState(true);
+  const [useVideoLoader, setUseVideoLoader] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const navType = window.performance?.getEntriesByType?.("navigation")?.[0]?.type;
+    if (navType === "reload") return false;
+    return !window.sessionStorage?.getItem("hillsinai_intro_seen");
+  });
   const initialPathRef = useRef(pathname);
   const hasLeftInitialRef = useRef(false);
   const videoRef = useRef(null);
@@ -185,7 +190,18 @@ export default function Preloader() {
       hasLeftInitialRef.current = true;
     }
 
-    const showVideo = !hasLeftInitialRef.current;
+    const navType = typeof window !== "undefined" ? window.performance?.getEntriesByType?.("navigation")?.[0]?.type : "";
+    const alreadySeen = typeof window !== "undefined" ? Boolean(window.sessionStorage?.getItem("hillsinai_intro_seen")) : false;
+    const showVideo = !hasLeftInitialRef.current && navType !== "reload" && !alreadySeen;
+
+    if (showVideo && typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem("hillsinai_intro_seen", "1");
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     finishedRef.current = false;
     setUseVideoLoader(showVideo);
     setGone(false);
