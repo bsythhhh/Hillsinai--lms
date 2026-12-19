@@ -19,6 +19,7 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
   const [pickedSubject, setPickedSubject] = useState("");
   const activeSubject = subjectFilter || pickedSubject;
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [submitTarget, setSubmitTarget] = useState(null);
   const [viewTarget, setViewTarget] = useState(null);
@@ -45,6 +46,8 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       let payload;
       if (attachmentFile) {
@@ -68,11 +71,15 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
       load();
     } catch (err) {
       showToast(err.message, "error");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await api.submitAssignment(submitTarget._id, {
         studentId: user.studentId || user.campusId,
@@ -87,6 +94,8 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
       load();
     } catch (err) {
       showToast(err.message, "error");
+    } finally {
+      setSubmitting(false);
     }
   };
 

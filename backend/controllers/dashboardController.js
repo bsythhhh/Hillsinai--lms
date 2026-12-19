@@ -24,12 +24,12 @@ const getDashboardOverview = async (req, res, next) => {
             Student.countDocuments(),
             User.countDocuments({ role: "teacher" }),
             User.countDocuments({ role: "teacher", staffStatus: "Present" }),
-            Attendance.find({ date: today }),
+            Attendance.find({ date: today }).lean(),
             Assignment.countDocuments(),
             Fee.countDocuments({ status: "Pending" }),
-            EventUpdate.find().sort({ createdAt: -1 }).limit(3),
-            Assignment.find().sort({ createdAt: -1 }).limit(3),
-            req.user.role === "admin" ? TeachingLog.find().sort({ createdAt: -1 }).limit(5) : Promise.resolve([])
+            EventUpdate.find().sort({ createdAt: -1 }).limit(3).lean(),
+            Assignment.find().sort({ createdAt: -1 }).limit(3).lean(),
+            req.user.role === "admin" ? TeachingLog.find().sort({ createdAt: -1 }).limit(5).lean() : Promise.resolve([])
         ]);
 
         const presentToday = todayAttendance.filter((a) => a.status === "Present").length;

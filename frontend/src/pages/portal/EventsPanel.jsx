@@ -20,6 +20,7 @@ export default function EventsPanel({ showToast }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
     title: "",
@@ -51,7 +52,9 @@ export default function EventsPanel({ showToast }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (publishing) return;
     setPublishing(true);
+    setUploadProgress(0);
     try {
       const fd = new FormData();
       fd.append("title", form.title);
@@ -64,7 +67,11 @@ export default function EventsPanel({ showToast }) {
       if (form.photoFile) fd.append("photo", form.photoFile);
       if (form.videoFile) fd.append("videoFile", form.videoFile);
 
-      await api.createUpdate(fd);
+      await api.createUpdate(fd, (evt) => {
+        if (evt?.total) {
+          setUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      });
       showToast(`Published "${form.title}"`);
       setModalOpen(false);
       setForm({
@@ -83,6 +90,7 @@ export default function EventsPanel({ showToast }) {
       showToast(err.message, "error");
     } finally {
       setPublishing(false);
+      setUploadProgress(0);
     }
   };
 
@@ -205,8 +213,16 @@ export default function EventsPanel({ showToast }) {
             <div><label>Or Video Link / URL</label><input value={form.video} onChange={(e) => setForm((p) => ({ ...p, video: e.target.value }))} placeholder="https://... (optional)" /></div>
           </div>
           <div><label>Details</label><textarea rows={3} value={form.desc} onChange={(e) => setForm((p) => ({ ...p, desc: e.target.value }))} required /></div>
+          {publishing && (form.photoFile || form.videoFile) && (
+            <div style={{ fontSize: 12.5, color: "#344535", fontWeight: 600 }}>
+              Uploading media: {uploadProgress}%
+              <div style={{ height: 6, borderRadius: 999, background: "#e5e7eb", overflow: "hidden", marginTop: 4 }}>
+                <div style={{ width: `${uploadProgress}%`, height: "100%", background: "#344535", transition: "width 0.2s ease" }} />
+              </div>
+            </div>
+          )}
           <button type="submit" className="btn-primary btn-full" disabled={publishing}>
-            {publishing ? "Uploading & Publishing..." : "Publish"}
+            {publishing ? (uploadProgress > 0 && uploadProgress < 100 ? `Uploading ${uploadProgress}%...` : "Publishing...") : "Publish"}
           </button>
         </form>
       </Modal>

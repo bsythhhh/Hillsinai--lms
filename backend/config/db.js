@@ -13,7 +13,7 @@ async function connectDB() {
 
   if (!isPlaceholderUri(uri)) {
     try {
-      const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000 });
+      const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 6000, maxPoolSize: 10 });
       console.log(`MongoDB connected: ${conn.connection.host}`);
       return { isInMemory: false };
     } catch (error) {

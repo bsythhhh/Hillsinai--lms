@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { api } from "../../services/api";
 import "../../styles/dashboard.css";
 
 export default function LoginPage() {
@@ -11,6 +12,10 @@ export default function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    api.health().catch(() => {});
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to="/portal" replace />;
@@ -118,7 +123,7 @@ export default function LoginPage() {
             {error && <div className="login-error" role="alert">{error}</div>}
 
             <button type="submit" className="btn-primary btn-full login-submit-btn" disabled={submitting}>
-              <span>{submitting ? "Signing In..." : "Sign In to Dashboard"}</span>
+              <span>{submitting ? "Signing in (waking server if idle)..." : "Sign In to Dashboard"}</span>
               <i className="fa-solid fa-arrow-right" />
             </button>
           </form>

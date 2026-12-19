@@ -24,17 +24,31 @@ function buildVisibilityQuery(user) {
   return query;
 }
 
+let lastExpiredCleanupMs = 0;
+
+function cleanupExpiredNotificationsAsync(today) {
+  const now = Date.now();
+  if (now - lastExpiredCleanupMs < 10 * 60 * 1000) return;
+  lastExpiredCleanupMs = now;
+  Notification.deleteMany({ expiresAt: { $ne: "", $lt: today } }).catch(() => {});
+}
+
 const getNotifications = async (req, res, next) => {
   try {
     const userId = String(req.user._id);
     const today = getLocalTodayDate();
-    await Notification.deleteMany({ expiresAt: { $ne: "", $lt: today } });
+    cleanupExpiredNotificationsAsync(today);
 
-    let list = await Notification.find(buildVisibilityQuery(req.user))
+    const baseQuery = buildVisibilityQuery(req.user);
+    const expiryFilter = { $or: [{ expiresAt: "" }, { expiresAt: { $gte: today } }] };
+    const finalQuery = baseQuery.$and
+      ? { ...baseQuery, $and: [...baseQuery.$and, expiryFilter] }
+      : { ...baseQuery, ...expiryFilter };
+
+    let list = await Notification.find(finalQuery)
       .sort({ createdAt: -1 })
-      .limit(40);
-
-    list = list.filter((n) => !n.expiresAt || n.expiresAt >= today);
+      .limit(40)
+      .lean();
 
     if (req.user.role === "teacher") {
       list = list.filter((n) => {
@@ -45,11 +59,10 @@ const getNotifications = async (req, res, next) => {
       });
     }
 
-    const data = list.map((n) => {
-      const obj = n.toObject();
-      obj.isRead = Array.isArray(n.readBy) && n.readBy.includes(userId);
-      return obj;
-    });
+    const data = list.map((n) => ({
+      ...n,
+      isRead: Array.isArray(n.readBy) && n.readBy.includes(userId)
+    }));
     const unreadCount = data.filter((n) => !n.isRead).length;
 
     res.json({ success: true, unreadCount, data });

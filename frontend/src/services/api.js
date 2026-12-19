@@ -21,9 +21,13 @@ export function resolveMediaUrl(url) {
   return str;
 }
 
+const TIMEOUT_DEFAULT = 45000;
+const TIMEOUT_AUTH = 50000;
+const TIMEOUT_UPLOAD = 180000;
+
 const apiClient = axios.create({
   baseURL: API_BASE,
-  timeout: 15000
+  timeout: TIMEOUT_DEFAULT
 });
 
 let onUnauthorizedCallback = null;
@@ -42,20 +46,38 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error?.config;
+    const isGet = (config?.method || "").toLowerCase() === "get";
+    const isTimeoutOrNetwork =
+      error?.code === "ECONNABORTED" ||
+      /timeout/i.test(error?.message || "") ||
+      (!error?.response && error?.request);
+
+    if (isGet && isTimeoutOrNetwork && config && !config._retried) {
+      config._retried = true;
+      return apiClient.request(config);
+    }
+
     if (error?.response?.status === 401 && typeof onUnauthorizedCallback === "function") {
       onUnauthorizedCallback();
     }
-    const message = error?.response?.data?.message || error.message || "Request failed";
+
+    let message = error?.response?.data?.message || error?.message || "Request failed";
+    if (error?.code === "ECONNABORTED" || /timeout/i.test(message)) {
+      message = "Server is taking longer than expected (it may be waking up). Please try again in a moment.";
+    } else if (!error?.response && /network error/i.test(message)) {
+      message = "Unable to reach the server. Please check your internet connection and try again.";
+    }
     return Promise.reject(new Error(message));
   }
 );
 
 export const api = {
-  health: () => apiClient.get("/health").then((r) => r.data),
+  health: () => apiClient.get("/health", { timeout: TIMEOUT_AUTH }).then((r) => r.data),
   login: (identifier, password) =>
-    apiClient.post("/auth/login", { identifier, password }).then((r) => r.data),
-  me: () => apiClient.get("/auth/me").then((r) => r.data),
+    apiClient.post("/auth/login", { identifier, password }, { timeout: TIMEOUT_AUTH }).then((r) => r.data),
+  me: () => apiClient.get("/auth/me", { timeout: TIMEOUT_AUTH }).then((r) => r.data),
   getOverview: () => apiClient.get("/dashboard/overview").then((r) => r.data),
 
   // Students
@@ -88,12 +110,12 @@ export const api = {
 
   // Assignments
   getAssignments: (params) => apiClient.get("/assignments", { params }).then((r) => r.data),
-  createAssignment: (payload) =>
+  createAssignment: (payload, onUploadProgress) =>
     apiClient
       .post(
         "/assignments",
         payload,
-        payload instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined
+        payload instanceof FormData ? { timeout: TIMEOUT_UPLOAD, onUploadProgress } : undefined
       )
       .then((r) => r.data),
   submitAssignment: (id, payload) =>
@@ -102,12 +124,12 @@ export const api = {
 
   // Materials (with multer multipart upload)
   getMaterials: (params) => apiClient.get("/materials", { params }).then((r) => r.data),
-  createMaterial: (formData) =>
+  createMaterial: (formData, onUploadProgress) =>
     apiClient
-      .post("/materials", formData, { headers: { "Content-Type": "multipart/form-data" } })
+      .post("/materials", formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress })
       .then((r) => r.data),
   downloadMaterialBlob: (id) =>
-    apiClient.get(`/materials/${id}/download`, { responseType: "blob" }).then((r) => r.data),
+    apiClient.get(`/materials/${id}/download`, { responseType: "blob", timeout: TIMEOUT_UPLOAD }).then((r) => r.data),
   deleteMaterial: (id) => apiClient.delete(`/materials/${id}`).then((r) => r.data),
 
   // Quizzes & Proctoring
@@ -168,9 +190,9 @@ export const api = {
 
   // Updates & Contact
   getUpdates: () => apiClient.get("/updates").then((r) => r.data),
-  createUpdate: (payload) =>
+  createUpdate: (payload, onUploadProgress) =>
     payload instanceof FormData
-      ? apiClient.post("/updates", payload, { timeout: 120000 }).then((r) => r.data)
+      ? apiClient.post("/updates", payload, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data)
       : apiClient.post("/updates", payload).then((r) => r.data),
   toggleEventRegistration: (id) => apiClient.post(`/updates/${id}/register`).then((r) => r.data),
   deleteUpdate: (id) => apiClient.delete(`/updates/${id}`).then((r) => r.data),

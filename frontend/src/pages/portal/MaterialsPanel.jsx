@@ -21,6 +21,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [videoModal, setVideoModal] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [form, setForm] = useState({ title: "", type: "Study Material", year: teacherYears[0] || "1st Year", subject: teacherSubjects[0] || "", link: "", desc: "", file: null });
 
@@ -42,7 +43,9 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
 
   const handleUpload = async (e) => {
     e.preventDefault();
+    if (uploading) return;
     setUploading(true);
+    setUploadProgress(0);
     try {
       const fd = new FormData();
       fd.append("title", form.title);
@@ -53,7 +56,11 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
       fd.append("desc", form.desc);
       if (form.file) fd.append("file", form.file);
 
-      await api.createMaterial(fd);
+      await api.createMaterial(fd, (evt) => {
+        if (evt?.total) {
+          setUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      });
       showToast(`Published ${form.type}: "${form.title}"`);
       setModalOpen(false);
       setForm({ title: "", type: "Study Material", year: teacherYears[0] || "1st Year", subject: teacherSubjects[0] || "", link: "", desc: "", file: null });
@@ -62,6 +69,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
       showToast(err.message, "error");
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -178,7 +186,15 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
             <div><label>Or Video / Drive Link</label><input type="text" value={form.link} onChange={(e) => setForm((p) => ({ ...p, link: e.target.value }))} placeholder="https://..." /></div>
           </div>
           <div><label>Description</label><textarea rows={3} value={form.desc} onChange={(e) => setForm((p) => ({ ...p, desc: e.target.value }))} required /></div>
-          <button type="submit" className="btn-primary btn-full" disabled={uploading}>{uploading ? "Uploading..." : "Publish to Students"}</button>
+          {uploading && form.file && (
+            <div style={{ fontSize: 12.5, color: "#344535", fontWeight: 600 }}>
+              Uploading file: {uploadProgress}%
+              <div style={{ height: 6, borderRadius: 999, background: "#e5e7eb", overflow: "hidden", marginTop: 4 }}>
+                <div style={{ width: `${uploadProgress}%`, height: "100%", background: "#344535", transition: "width 0.2s ease" }} />
+              </div>
+            </div>
+          )}
+          <button type="submit" className="btn-primary btn-full" disabled={uploading}>{uploading ? (uploadProgress > 0 && uploadProgress < 100 ? `Uploading ${uploadProgress}%...` : "Publishing...") : "Publish to Students"}</button>
         </form>
       </Modal>
 
@@ -192,7 +208,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
       >
         {videoModal && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <video controls autoPlay style={{ width: "100%", maxHeight: 400, borderRadius: 10, background: "#000" }} src={videoModal.url} />
+            <video controls playsInline preload="metadata" autoPlay style={{ width: "100%", maxHeight: 400, borderRadius: 10, background: "#000" }} src={videoModal.url} />
             <a href={videoModal.url} download={videoModal.fileName} className="btn-soft">Download Video</a>
           </div>
         )}
