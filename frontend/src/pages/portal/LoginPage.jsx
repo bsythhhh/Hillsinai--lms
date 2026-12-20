@@ -123,7 +123,7 @@ export default function LoginPage() {
             {error && <div className="login-error" role="alert">{error}</div>}
 
             <button type="submit" className="btn-primary btn-full login-submit-btn" disabled={submitting}>
-              <span>{submitting ? "Signing in (waking server if idle)..." : "Sign In to Dashboard"}</span>
+              <span>{submitting ? "Signing In..." : "Sign In to Dashboard"}</span>
               <i className="fa-solid fa-arrow-right" />
             </button>
           </form>

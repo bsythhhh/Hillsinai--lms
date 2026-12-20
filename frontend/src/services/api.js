@@ -196,6 +196,10 @@ export const api = {
       : apiClient.post("/updates", payload).then((r) => r.data),
   toggleEventRegistration: (id) => apiClient.post(`/updates/${id}/register`).then((r) => r.data),
   deleteUpdate: (id) => apiClient.delete(`/updates/${id}`).then((r) => r.data),
+  getGalleryPhotos: () => apiClient.get("/gallery").then((r) => r.data),
+  uploadGalleryPhoto: (formData, onUploadProgress) =>
+    apiClient.post("/gallery", formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data),
+  deleteGalleryPhoto: (id) => apiClient.delete(`/gallery/${id}`).then((r) => r.data),
   submitContact: (payload) => apiClient.post("/contact", payload).then((r) => r.data)
 };
 

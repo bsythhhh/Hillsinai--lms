@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { api, resolveMediaUrl } from "../services/api";
 import "../styles/gallery.css";
 
 const GALLERY_PHOTOS = [
@@ -23,6 +24,31 @@ export default function GalleryPage() {
   const trackRef = useRef(null);
   const prevRef = useRef(null);
   const nextRef = useRef(null);
+  const [photos, setPhotos] = useState(GALLERY_PHOTOS);
+
+  useEffect(() => {
+    let mounted = true;
+    api
+      .getGalleryPhotos()
+      .then((res) => {
+        if (!mounted || !Array.isArray(res?.data) || !res.data.length) return;
+        const uploaded = res.data.map((p, idx) => ({
+          num: String(idx + 1).padStart(2, "0"),
+          src: resolveMediaUrl(p.img),
+          alt: p.alt || p.title || "Hillsinai Campus Photo",
+          label: p.title || `Campus Moment ${idx + 1}`
+        }));
+        const shiftedDefaults = GALLERY_PHOTOS.map((item, idx) => ({
+          ...item,
+          num: String(uploaded.length + idx + 1).padStart(2, "0")
+        }));
+        setPhotos([...uploaded, ...shiftedDefaults]);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -33,7 +59,7 @@ export default function GalleryPage() {
     if (!stage || !viewport || !track) return;
 
     const allCards = Array.from(track.children);
-    const originalCount = GALLERY_PHOTOS.length;
+    const originalCount = photos.length;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let setWidth = 0;
@@ -162,7 +188,7 @@ export default function GalleryPage() {
       prevBtn?.removeEventListener("click", onPrev);
       nextBtn?.removeEventListener("click", onNext);
     };
-  }, []);
+  }, [photos]);
 
   return (
     <section className="orbit-gallery" id="gallery" aria-label="Campus in Orbit Gallery">
@@ -190,8 +216,8 @@ export default function GalleryPage() {
         <div className="orbit-viewport" ref={viewportRef} tabIndex={0}>
           <div className="orbit-track" ref={trackRef}>
             {[0, 1, 2, 3].map((copy) =>
-              GALLERY_PHOTOS.map((photo) => (
-                <article key={`${copy}-${photo.num}`} className="orbit-card" aria-hidden={copy > 0 ? "true" : undefined}>
+              photos.map((photo) => (
+                <article key={`${copy}-${photo.num}-${photo.src}`} className="orbit-card" aria-hidden={copy > 0 ? "true" : undefined}>
                   <div className="orbit-card-inner">
                     <img src={photo.src} alt={photo.alt} className="orbit-photo" draggable={false} />
                     <div className="orbit-placeholder"><span className="placeholder-num">{photo.num}</span><strong>{photo.label}</strong></div>

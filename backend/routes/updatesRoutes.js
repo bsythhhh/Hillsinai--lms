@@ -6,7 +6,10 @@ const {
   toggleEventRegistration,
   deleteUpdate,
   submitContactMessage,
-  getContactMessages
+  getContactMessages,
+  getGalleryPhotos,
+  createGalleryPhoto,
+  deleteGalleryPhoto
 } = require("../controllers/updatesController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { validateRequest } = require("../middleware/errorMiddleware");
@@ -51,5 +54,15 @@ router.post(
   submitContactMessage
 );
 router.get("/contact", protect, authorize("admin"), getContactMessages);
+
+router.get("/gallery", getGalleryPhotos);
+router.post(
+  "/gallery",
+  protect,
+  authorize("admin", "coordinator", "media"),
+  uploadMediaMemory.single("photo"),
+  createGalleryPhoto
+);
+router.delete("/gallery/:id", protect, authorize("admin", "coordinator", "media"), deleteGalleryPhoto);
 
 module.exports = router;

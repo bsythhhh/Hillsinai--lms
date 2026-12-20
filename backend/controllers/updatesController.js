@@ -1,5 +1,6 @@
 const EventUpdate = require("../models/EventUpdate");
 const ContactMessage = require("../models/ContactMessage");
+const GalleryPhoto = require("../models/GalleryPhoto");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
 const { uploadBufferToPersistentStorage, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 
@@ -107,11 +108,58 @@ const getContactMessages = async (req, res, next) => {
     }
 };
 
+const getGalleryPhotos = async (_req, res, next) => {
+    try {
+        const photos = await GalleryPhoto.find().sort({ createdAt: -1 }).lean();
+        res.json({ success: true, count: photos.length, data: photos });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const createGalleryPhoto = async (req, res, next) => {
+    try {
+        let imgUrl = String(req.body.img || "").trim();
+        if (req.file) {
+            const uploaded = await uploadBufferToPersistentStorage(req.file);
+            if (uploaded?.url) imgUrl = uploaded.url;
+        }
+        if (!imgUrl) {
+            return res.status(400).json({ success: false, message: "Please select a photo to upload or provide an image URL" });
+        }
+        const title = String(req.body.title || "Campus Moment").trim();
+        const photo = await GalleryPhoto.create({
+            title,
+            alt: String(req.body.alt || title).trim(),
+            img: imgUrl,
+            uploadedBy: req.user?.name || "Campus Media",
+            uploadedRole: req.user?.role || "media"
+        });
+        res.status(201).json({ success: true, data: photo });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const deleteGalleryPhoto = async (req, res, next) => {
+    try {
+        const photo = await GalleryPhoto.findByIdAndDelete(req.params.id);
+        if (!photo) return res.status(404).json({ success: false, message: "Gallery photo not found" });
+        await deleteStoredMediaByUrl(photo.img);
+        res.json({ success: true, message: "Gallery photo removed" });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     getUpdates,
     createUpdate,
     toggleEventRegistration,
     deleteUpdate,
     submitContactMessage,
-    getContactMessages
+    getContactMessages,
+    getGalleryPhotos,
+    createGalleryPhoto,
+    deleteGalleryPhoto
 };

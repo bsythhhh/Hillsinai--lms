@@ -14,6 +14,7 @@ import QuizzesPanel from "./QuizzesPanel";
 import ExamsPanel from "./ExamsPanel";
 import FeesPanel from "./FeesPanel";
 import EventsPanel from "./EventsPanel";
+import GalleryPanel from "./GalleryPanel";
 import TeachingLogsPanel from "./TeachingLogsPanel";
 import TeacherProfilePanel from "./TeacherProfilePanel";
 import TimetablePanel from "./TimetablePanel";
@@ -43,6 +44,7 @@ const NAV_ITEMS = [
   { id: "exams", label: "Exams & Results", icon: "fa-award", roles: ["admin", "teacher", "student"] },
   { id: "fees", label: "Fee Management", icon: "fa-wallet", roles: ["admin", "finance", "faculty", "student"] },
   { id: "events", label: "Events & Notices", icon: "fa-bullhorn", roles: ["admin", "coordinator", "media", "teacher", "student"] },
+  { id: "gallery", label: "Campus Gallery", icon: "fa-images", roles: ["media", "admin", "coordinator"] },
   { id: "teaching-log", label: "Daily Teaching Log", icon: "fa-book", roles: ["admin", "coordinator", "teacher"] },
   { id: "teacher-profile", label: "My Teacher Profile", icon: "fa-id-badge", roles: ["teacher"] }
 ];
@@ -387,6 +389,7 @@ export default function PortalLayout() {
               {currentTab === "exams" && <ExamsPanel showToast={showToast} />}
               {currentTab === "fees" && <FeesPanel showToast={showToast} />}
               {currentTab === "events" && <EventsPanel showToast={showToast} />}
+              {currentTab === "gallery" && <GalleryPanel showToast={showToast} />}
               {currentTab === "teaching-log" && <TeachingLogsPanel showToast={showToast} />}
               {currentTab === "teacher-profile" && <TeacherProfilePanel showToast={showToast} />}
             </PanelErrorBoundary>
