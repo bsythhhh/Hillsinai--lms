@@ -102,7 +102,20 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
           setTimeout(() => URL.revokeObjectURL(url), 4000);
         }
       } catch (err) {
-        showToast(err.message, "error");
+        let msg = err?.message || "Failed to open file";
+        if (err?.response?.data instanceof Blob) {
+          try {
+            const txt = await err.response.data.text();
+            const parsed = JSON.parse(txt);
+            if (parsed?.message) msg = parsed.message;
+          } catch {
+            // ignore non-JSON blob
+          }
+        }
+        if (/404|not found/i.test(msg)) {
+          msg = "File not found on server. Please ask your teacher to re-upload this material.";
+        }
+        showToast(msg, "error");
       }
     } else if (m.link && !isPlaceholderLink(m.link)) {
       window.open(/^https?:\/\//i.test(m.link) ? m.link : `https://${m.link}`, "_blank", "noopener,noreferrer");
@@ -171,13 +184,22 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
               <h3>{m.title}</h3>
               <p>{m.desc}</p>
               <div className="item-card-meta"><span>{m.subject}</span><span>By {m.teacher} · {m.date}</span></div>
-              <div className="event-actions">
+              <div className="event-actions" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", maxWidth: "100%", minWidth: 0 }}>
                 {(m.fileUrl || m.filePath || (m.link && !isPlaceholderLink(m.link))) && (
-                  <button type="button" className="btn-soft" onClick={() => handleOpenMedia(m)}>
-                    <i className={`fa-solid ${m.type === "Recorded Class" ? "fa-play" : "fa-download"}`} /> {m.type === "Recorded Class" ? "Watch Class" : m.fileName || "Open"}
+                  <button
+                    type="button"
+                    className="btn-soft"
+                    onClick={() => handleOpenMedia(m)}
+                    title={m.type === "Recorded Class" ? "Watch Class" : m.fileName || "Open"}
+                    style={{ maxWidth: "100%", minWidth: 0, flex: "0 1 auto", display: "inline-flex", alignItems: "center", gap: "6px", overflow: "hidden" }}
+                  >
+                    <i className={`fa-solid ${m.type === "Recorded Class" ? "fa-play" : "fa-download"}`} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+                      {m.type === "Recorded Class" ? "Watch Class" : m.fileName || "Open"}
+                    </span>
                   </button>
                 )}
-                {canManage && <button type="button" className="icon-btn del" onClick={() => handleDelete(m._id)}><i className="fa-solid fa-trash" /></button>}
+                {canManage && <button type="button" className="icon-btn del" style={{ flexShrink: 0 }} onClick={() => handleDelete(m._id)}><i className="fa-solid fa-trash" /></button>}
               </div>
             </article>
           ))}

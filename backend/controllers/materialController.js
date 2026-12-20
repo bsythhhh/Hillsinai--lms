@@ -106,7 +106,11 @@ const downloadMaterial = async (req, res, next) => {
 
     const fullPath = path.join(__dirname, "..", "uploads", item.filePath);
     if (!fs.existsSync(fullPath)) {
-      return res.status(404).json({ success: false, message: "Uploaded file not found on server" });
+      const safeFallback = sanitizeMaterialLink(item.link);
+      if (safeFallback) {
+        return res.redirect(/^https?:\/\//i.test(safeFallback) ? safeFallback : `https://${safeFallback}`);
+      }
+      return res.status(404).json({ success: false, message: "Uploaded file not found on server. Please re-upload this material." });
     }
 
     const stat = fs.statSync(fullPath);

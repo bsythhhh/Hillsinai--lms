@@ -201,8 +201,18 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
                         />
                       </a>
                     ) : (
-                      <a href={resolveMediaUrl(a.attachmentUrl)} target="_blank" rel="noreferrer" className="btn-soft" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <i className="fa-solid fa-file-pdf" /> {a.attachmentName || "View Task PDF"}
+                      <a
+                        href={resolveMediaUrl(a.attachmentUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-soft"
+                        title={a.attachmentName || "View Task PDF"}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px", maxWidth: "100%", overflow: "hidden" }}
+                      >
+                        <i className="fa-solid fa-file-pdf" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+                          {a.attachmentName || "View Task PDF"}
+                        </span>
                       </a>
                     )}
                   </div>
