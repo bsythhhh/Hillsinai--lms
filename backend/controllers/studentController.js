@@ -6,6 +6,7 @@ const Assignment = require("../models/Assignment");
 const ExamResult = require("../models/ExamResult");
 const TeachingLog = require("../models/TeachingLog");
 const Attendance = require("../models/Attendance");
+const LeaveReason = require("../models/LeaveReason");
 const Substitution = require("../models/Substitution");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
 const { getCollegeDayStatus, getLocalTodayDate } = require("../utils/academicCalendar");
@@ -50,6 +51,11 @@ const createStudent = async (req, res, next) => {
       phone,
       email
     });
+
+    await Promise.all([
+      Attendance.deleteMany({ studentId: student.studentId }),
+      LeaveReason.deleteMany({ studentId: student.studentId })
+    ]);
 
     const sem = year === "1st Year" ? "1st Semester" : year === "2nd Year" ? "3rd Semester" : "5th Semester";
     await Fee.create({
@@ -136,10 +142,14 @@ const deleteStudent = async (req, res, next) => {
     if (!student) {
       return res.status(404).json({ success: false, message: "Student not found" });
     }
-    await User.deleteOne({
-      role: "student",
-      $or: [{ studentId: student.studentId }, { campusId: student.studentId }, { email: student.email.toLowerCase() }]
-    });
+    await Promise.all([
+      User.deleteOne({
+        role: "student",
+        $or: [{ studentId: student.studentId }, { campusId: student.studentId }, { email: student.email.toLowerCase() }]
+      }),
+      Attendance.deleteMany({ studentId: student.studentId }),
+      LeaveReason.deleteMany({ studentId: student.studentId })
+    ]);
     res.json({ success: true, message: "Student removed" });
   } catch (error) {
     next(error);

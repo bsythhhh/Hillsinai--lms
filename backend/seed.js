@@ -73,33 +73,12 @@ async function seedDatabase({ force = true } = {}) {
     { studentId: "HS-2026-301", name: "Nihal Rahman", dept: "Work Integrated BCA", year: "3rd Year", gender: "Male", phone: "+91 98471 30201", email: "nihal@hillsinai.com" }
   ]);
 
-  await Attendance.create([
-    { date: TODAY, slotId: "slot1", time: "09:00–11:00", subject: "Discrete Mathematics", faculty: "Anuprabha", studentId: "HS-2026-101", year: "1st Year", status: "Present" },
-    { date: TODAY, slotId: "slot2", time: "11:15–12:45", subject: "OJT — Workplace Learning", faculty: "Nandana", studentId: "HS-2026-101", year: "1st Year", status: "Present" },
-    { date: "2026-12-09", slotId: "slot2", time: "11:15–12:45", subject: "Professional / Employability Skill Dev.", faculty: "Whole Cohort", studentId: "HS-2026-101", year: "1st Year", status: "Absent" },
-    { date: TODAY, slotId: "slot1", time: "09:00–11:00", subject: "Discrete Mathematics", faculty: "Anuprabha", studentId: "HS-2026-102", year: "1st Year", status: "Present" }
-  ]);
-
   await StaffAttendance.create([
     { date: TODAY, staffId: "STF-101", status: "Present" },
     { date: TODAY, staffId: "STF-102", status: "Present" },
     { date: TODAY, staffId: "STF-103", status: "Present" },
     { date: TODAY, staffId: "STF-104", status: "On Leave" },
     { date: TODAY, staffId: "STF-105", status: "Present" }
-  ]);
-
-  await LeaveReason.create([
-    {
-      studentId: "HS-2026-101",
-      studentName: "Muhammed Basith",
-      year: "1st Year",
-      date: "2026-12-09",
-      slotId: "slot2",
-      slotLabel: "11:15–12:45 · Professional / Employability Skill Dev.",
-      subject: "Professional / Employability Skill Dev.",
-      reason: "Dental clinic appointment",
-      status: "Pending"
-    }
   ]);
 
   await Assignment.create([
