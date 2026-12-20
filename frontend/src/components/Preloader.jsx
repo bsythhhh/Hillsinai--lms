@@ -5,6 +5,8 @@ const PRELOADER_CSS = `
   #hillsinaiPreloader {
     position: fixed;
     inset: 0;
+    width: 100vw;
+    height: 100dvh;
     z-index: 999999;
     display: flex;
     flex-direction: column;
@@ -27,12 +29,14 @@ const PRELOADER_CSS = `
   .pl-video-crop {
     position: relative;
     width: min(460px, 86vw);
-    max-height: 70vh;
+    max-height: 70dvh;
+    margin: 0 auto;
     overflow: hidden;
     background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
+    transform: translateY(-4vh);
   }
   .pl-video-crop::after {
     content: "";
@@ -137,7 +141,7 @@ const PRELOADER_CSS = `
   @keyframes plSpinCCW { to { transform: rotate(-360deg); } }
 
   @media (max-width: 768px) {
-    .pl-video-crop { width: min(360px, 92vw); max-height: 75vh; }
+    .pl-video-crop { width: min(340px, 88vw); max-height: 70dvh; transform: translateY(-6vh); }
     .pl-aura { width: 300px; height: 300px; }
     .pl-crest { width: 124px; height: 124px; }
     .pl-logo-wrap { width: 80px; height: 80px; }
