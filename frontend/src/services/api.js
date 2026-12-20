@@ -188,6 +188,11 @@ export const api = {
   createHoliday: (payload) => apiClient.post("/holidays", payload).then((r) => r.data),
   deleteHoliday: (id) => apiClient.delete(`/holidays/${id}`).then((r) => r.data),
 
+  // Meetings
+  getMeetings: () => apiClient.get("/meetings").then((r) => r.data),
+  createMeeting: (payload) => apiClient.post("/meetings", payload).then((r) => r.data),
+  deleteMeeting: (id) => apiClient.delete(`/meetings/${id}`).then((r) => r.data),
+
   // Updates & Contact
   getUpdates: () => apiClient.get("/updates").then((r) => r.data),
   createUpdate: (payload, onUploadProgress) =>

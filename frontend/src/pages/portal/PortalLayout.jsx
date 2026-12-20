@@ -24,6 +24,7 @@ import PerformancePanel from "./PerformancePanel";
 import StudentSubjectsPanel from "./StudentSubjectsPanel";
 import SubstitutionsPanel from "./SubstitutionsPanel";
 import CalendarPanel from "./CalendarPanel";
+import MeetingsPanel from "./MeetingsPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { id: "attendance", label: "Attendance", icon: "fa-clipboard-check", roles: ["admin", "teacher", "student"] },
   { id: "timetable", label: "Timetable", icon: "fa-calendar-days", roles: ["admin", "coordinator", "sro", "teacher", "student"] },
   { id: "calendar", label: "Academic Calendar", icon: "fa-calendar-check", roles: ["admin", "coordinator", "teacher", "student", "sro", "finance", "media", "faculty"] },
+  { id: "meetings", label: "Meetings", icon: "fa-handshake", roles: ["admin", "coordinator", "teacher", "student"] },
   { id: "substitutions", label: "Substitute Periods", icon: "fa-repeat", roles: ["teacher", "coordinator", "admin"] },
   { id: "live-classes", label: "Live Classes", icon: "fa-video", roles: ["teacher", "student"] },
   { id: "doubts", label: "Ask a Doubt", icon: "fa-circle-question", roles: ["student", "teacher"] },
@@ -379,6 +381,7 @@ export default function PortalLayout() {
               {currentTab === "attendance" && <AttendancePanel showToast={showToast} />}
               {currentTab === "timetable" && <TimetablePanel />}
               {currentTab === "calendar" && <CalendarPanel showToast={showToast} />}
+              {currentTab === "meetings" && <MeetingsPanel showToast={showToast} />}
               {currentTab === "substitutions" && <SubstitutionsPanel showToast={showToast} onNavigateTab={setActiveTab} />}
               {currentTab === "live-classes" && <LiveClassesPanel showToast={showToast} />}
               {currentTab === "doubts" && <DoubtsPanel showToast={showToast} />}

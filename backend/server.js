@@ -20,6 +20,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const liveClassRoutes = require("./routes/liveClassRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 const holidayRoutes = require("./routes/holidayRoutes");
+const meetingRoutes = require("./routes/meetingRoutes");
 
 const app = express();
 
@@ -84,6 +85,7 @@ app.use("/api", notificationRoutes);
 app.use("/api", liveClassRoutes);
 app.use("/api", feedbackRoutes);
 app.use("/api", holidayRoutes);
+app.use("/api", meetingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
