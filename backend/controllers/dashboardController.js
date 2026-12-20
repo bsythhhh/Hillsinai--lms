@@ -10,6 +10,29 @@ const { getCollegeDayStatus, getLocalTodayDate } = require("../utils/academicCal
 const getDashboardOverview = async (req, res, next) => {
     try {
         const today = getLocalTodayDate();
+
+        if (req.user.role === "student") {
+            const studentYear = req.user.years?.[0] || "1st Year";
+            const [activeAssignments, recentEvents, recentAssignments] = await Promise.all([
+                Assignment.countDocuments({ year: studentYear }),
+                EventUpdate.find().sort({ createdAt: -1 }).limit(3).lean(),
+                Assignment.find({ year: studentYear }).sort({ createdAt: -1 }).limit(5).lean()
+            ]);
+
+            return res.json({
+                success: true,
+                data: {
+                    kpis: {
+                        activeAssignments,
+                        studentYear
+                    },
+                    recentEvents,
+                    recentAssignments,
+                    teachingLogs: []
+                }
+            });
+        }
+
         const dayStatus = await getCollegeDayStatus(today);
 
         const [

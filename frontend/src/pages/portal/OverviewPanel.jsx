@@ -40,13 +40,25 @@ export default function OverviewPanel({ onNavigateTab, showToast }) {
   if (error) return <div className="card-box"><p style={{ color: "#991b1b" }}>Error: {error}</p></div>;
 
   const k = data?.kpis || {};
+  const isStudent = user?.role === "student";
+  const studentYear = k.studentYear || user?.years?.[0] || "1st Year";
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="kpi-grid">
-        <KpiCard label="Total Students" value={k.totalStudents ?? 0} subtext="Work Integrated BCA" icon="fa-user-graduate" />
-        <KpiCard label="Faculty / Teachers" value={k.totalTeachers ?? 0} subtext={`${k.presentTeachers ?? 0} Present Today`} icon="fa-chalkboard-user" />
-        <KpiCard label="Today's Attendance" value={`${k.attendancePct ?? 0}%`} subtext="Hourly Timetable" icon="fa-clipboard-check" />
-        <KpiCard label="Active Assignments" value={k.activeAssignments ?? 0} subtext={`${k.pendingFeesCount ?? 0} Pending Fees`} icon="fa-file-pen" />
+        {!isStudent && (
+          <>
+            <KpiCard label="Total Students" value={k.totalStudents ?? 0} subtext="Work Integrated BCA" icon="fa-user-graduate" />
+            <KpiCard label="Faculty / Teachers" value={k.totalTeachers ?? 0} subtext={`${k.presentTeachers ?? 0} Present Today`} icon="fa-chalkboard-user" />
+            <KpiCard label="Today's Attendance" value={`${k.attendancePct ?? 0}%`} subtext="Hourly Timetable" icon="fa-clipboard-check" />
+          </>
+        )}
+        <KpiCard
+          label={isStudent ? `Active Assignments (${studentYear})` : "Active Assignments"}
+          value={k.activeAssignments ?? 0}
+          subtext={isStudent ? `${user?.name || "Student"} · ${studentYear}` : `${k.pendingFeesCount ?? 0} Pending Fees`}
+          icon="fa-file-pen"
+        />
       </div>
 
       <div className="overview-grid">
@@ -67,16 +79,23 @@ export default function OverviewPanel({ onNavigateTab, showToast }) {
 
         <div className="card-box">
           <div className="card-box-head">
-            <div><h3>Recent Assignments</h3><p>Latest coursework tasks</p></div>
+            <div>
+              <h3>{isStudent ? `My Assignments (${studentYear})` : "Recent Assignments"}</h3>
+              <p>{isStudent ? `Coursework assigned to ${studentYear}` : "Latest coursework tasks"}</p>
+            </div>
             <button type="button" className="btn-soft" onClick={() => onNavigateTab("assignments")}>Open</button>
           </div>
           <div className="compact-list">
-            {(data?.recentAssignments || []).map((a) => (
-              <div key={a._id} className="compact-item">
-                <div><strong>{a.title}</strong><span>{a.subject} · Due {a.dueDate}</span></div>
-                <span className="badge badge-warn">{a.year}</span>
-              </div>
-            ))}
+            {(data?.recentAssignments || []).length ? (
+              (data?.recentAssignments || []).map((a) => (
+                <div key={a._id} className="compact-item">
+                  <div><strong>{a.title}</strong><span>{a.subject} · Due {a.dueDate}</span></div>
+                  <span className="badge badge-warn">{a.year}</span>
+                </div>
+              ))
+            ) : (
+              <p style={{ fontSize: 13 }}>No assignments for {studentYear} yet.</p>
+            )}
           </div>
         </div>
       </div>
