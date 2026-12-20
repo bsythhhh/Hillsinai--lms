@@ -24,7 +24,7 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
-      setError("Please enter both Campus ID / Email and password.");
+      setError("Please enter both Campus ID and password.");
       return;
     }
     setSubmitting(true);
@@ -33,7 +33,7 @@ export default function LoginPage() {
       await login(identifier.trim(), password.trim());
       navigate("/portal", { replace: true });
     } catch (err) {
-      setError(err.message || "Invalid Campus ID / Email or password.");
+      setError(err.message || "Invalid Campus ID or password.");
     } finally {
       setSubmitting(false);
     }
@@ -76,12 +76,12 @@ export default function LoginPage() {
           <div className="login-card-head">
             <span className="portal-pill">Smart Campus Portal</span>
             <h2>Welcome Back</h2>
-            <p>Sign in with your Campus ID, Student ID, or email to access your dashboard.</p>
+            <p>Sign in with your Campus ID or Student ID to access your dashboard.</p>
           </div>
 
           <form className="login-form" onSubmit={handleSubmit} noValidate>
             <div className="field-group">
-              <label htmlFor="loginId">Campus ID / Email</label>
+              <label htmlFor="loginId">Campus ID</label>
               <div className="input-icon-wrap">
                 <i className="fa-solid fa-id-card" />
                 <input
@@ -89,7 +89,7 @@ export default function LoginPage() {
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Enter your Campus ID or email"
+                  placeholder="Enter your Campus ID"
                   autoComplete="username"
                   required
                 />

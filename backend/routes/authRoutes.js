@@ -24,7 +24,7 @@ router.post(
 router.post(
   "/login",
   [
-    body("identifier").trim().notEmpty().withMessage("Campus ID or email is required"),
+    body("identifier").trim().notEmpty().withMessage("Campus ID is required"),
     body("password").notEmpty().withMessage("Password is required")
   ],
   validateRequest,

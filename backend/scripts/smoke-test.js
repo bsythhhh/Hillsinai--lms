@@ -58,7 +58,7 @@ async function req(method, path, { token, body, isForm } = {}) {
     check("Login teacher (STF-101) -> 200", 200, loginTeacher.status);
     const teacherToken = loginTeacher.json?.token;
 
-    const loginFaculty = await req("POST", "/auth/login", { body: { identifier: "faculty@hillsinai.com", password: "faculty2026" } });
+    const loginFaculty = await req("POST", "/auth/login", { body: { identifier: "faculty", password: "faculty2026" } });
     check("Login faculty -> 200", 200, loginFaculty.status);
     const facultyToken = loginFaculty.json?.token;
 

@@ -67,11 +67,11 @@ const loginUser = async (req, res, next) => {
         const exactPattern = new RegExp(`^${escapeRegex(lookup)}$`, "i");
 
         const user = await User.findOne({
-            $or: [{ email: lookup }, { campusId: exactPattern }, { studentId: exactPattern }]
+            $or: [{ campusId: exactPattern }, { studentId: exactPattern }]
         }).select("+password");
 
         if (!user || !(await user.matchPassword(password))) {
-            return res.status(401).json({ success: false, message: "Invalid Campus ID/email or password" });
+            return res.status(401).json({ success: false, message: "Invalid Campus ID or password" });
         }
 
         const token = signToken(user._id);
