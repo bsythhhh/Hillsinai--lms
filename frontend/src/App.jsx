@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Preloader from "./components/Preloader";
+import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import HomePage from "./pages/HomePage";
 import AboutPage from "./pages/AboutPage";
 import CoursesPage from "./pages/CoursesPage";
@@ -15,6 +16,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Preloader />
+        <PwaInstallPrompt />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />

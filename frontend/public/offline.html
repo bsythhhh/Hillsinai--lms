@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#344535" />
+    <title>Offline — Hillsinai LMS</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: radial-gradient(circle at top, #243326 0%, #1b261d 100%);
+        color: #f6f8f4;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        color: #1b261d;
+        border-radius: 22px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+      .logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 18px;
+        background: #1b261d;
+        padding: 10px;
+        margin: 0 auto 18px;
+        display: block;
+        object-fit: contain;
+      }
+      h1 {
+        font-size: 22px;
+        margin-bottom: 10px;
+        color: #1b261d;
+      }
+      p {
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: #4a5d4c;
+        margin-bottom: 22px;
+      }
+      button {
+        width: 100%;
+        padding: 13px 18px;
+        border: none;
+        border-radius: 12px;
+        background: #344535;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:active { opacity: 0.9; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img class="logo" src="/images/logo.png" alt="Hillsinai LMS" />
+      <h1>You Are Offline</h1>
+      <p>
+        Hillsinai LMS needs an active internet connection to load your live dashboard, classes, quizzes, and campus updates. Please check your Wi-Fi or mobile data and try again.
+      </p>
+      <button type="button" onclick="window.location.reload()">Retry Connection</button>
+    </div>
+  </body>
+</html>
