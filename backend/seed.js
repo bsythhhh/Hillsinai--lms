@@ -139,7 +139,7 @@ async function seedDatabase({ force = true } = {}) {
   ]);
 
   await Material.create([
-    { title: "Discrete Math: Set Theory & Relations", type: "Study Material", year: "1st Year", subject: "Discrete Mathematics", teacher: "Anuprabha", teacherId: "STF-101", date: TODAY, link: "https://example.com/set-theory.pdf", fileName: "Set-Theory-Unit1.pdf", desc: "Complete unit-1 reference handbook with solved proofs and practice exercises." },
+    { title: "Discrete Math: Set Theory & Relations", type: "Study Material", year: "1st Year", subject: "Discrete Mathematics", teacher: "Anuprabha", teacherId: "STF-101", date: TODAY, link: "", fileName: "Set-Theory-Unit1.pdf", desc: "Complete unit-1 reference handbook with solved proofs and practice exercises." },
     { title: "Modular Programming & SDLC Lecture Notes", type: "Notes", year: "1st Year", subject: "Programming & Software Eng. Foundations", teacher: "Nandana", teacherId: "STF-102", date: TODAY, link: "", fileName: "SDLC-Class-Notes.pdf", desc: "Concise classroom summary notes covering SDLC phases and clean code." },
     { title: "OJT Block 3: Debugging & Git Workflow", type: "Recorded Class", year: "2nd Year", subject: "OJT — Workplace Learning", teacher: "Nasih", teacherId: "STF-104", date: TODAY, link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", fileName: "OJT-Debugging-Session.mp4", desc: "Recorded walkthrough of debugging workplace project issues." }
   ]);

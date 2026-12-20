@@ -5,6 +5,11 @@ const { createNotification, removeNotificationsBySource } = require("../utils/no
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 const { uploadBufferToPersistentStorage, streamGridFsMedia, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 
+const sanitizeMaterialLink = (url) => {
+  const s = String(url || "").trim();
+  return /^https?:\/\/(www\.)?example\.com/i.test(s) ? "" : s;
+};
+
 const getMaterials = async (req, res, next) => {
   try {
     const { type, year, subject } = req.query;
@@ -16,12 +21,13 @@ const getMaterials = async (req, res, next) => {
       query.year = req.user.years?.[0] || "1st Year";
     }
 
-    let list = await Material.find(query).sort({ createdAt: -1 });
+    let list = await Material.find(query).sort({ createdAt: -1 }).lean();
     if (req.user.role === "teacher") {
       list = list.filter(
         (m) => canTeacherAccessSubject(req.user, m.subject) && canTeacherAccessYear(req.user, m.year)
       );
     }
+    list = list.map((m) => ({ ...m, link: sanitizeMaterialLink(m.link) }));
     res.json({ success: true, count: list.length, data: list });
   } catch (error) {
     next(error);
@@ -53,7 +59,7 @@ const createMaterial = async (req, res, next) => {
       teacher: req.user.name,
       teacherId: req.user.campusId || "",
       date: new Date().toISOString().slice(0, 10),
-      link: (link || "").trim(),
+      link: sanitizeMaterialLink(link),
       fileName: file ? file.originalname : "",
       fileMime: file ? file.mimetype : "",
       filePath: file ? file.originalname : "",

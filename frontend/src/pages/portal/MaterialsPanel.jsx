@@ -73,13 +73,20 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
     }
   };
 
+  const isPlaceholderLink = (url) => /^https?:\/\/(www\.)?example\.com/i.test(String(url || "").trim());
+
   const handleOpenMedia = async (m) => {
-    if (m.fileUrl || m.filePath) {
-      const isVideo = (m.fileMime && m.fileMime.startsWith("video/")) || /\.(mp4|webm|ogg|mov)$/i.test(m.fileName || "") || m.type === "Recorded Class";
-      if (isVideo && m.fileUrl) {
-        setVideoModal({ title: m.title, url: resolveMediaUrl(m.fileUrl), fileName: m.fileName || "recorded-class.mp4" });
-        return;
+    const isVideo = (m.fileMime && m.fileMime.startsWith("video/")) || /\.(mp4|webm|ogg|mov)$/i.test(m.fileName || "") || m.type === "Recorded Class";
+    if (m.fileUrl) {
+      const directUrl = resolveMediaUrl(m.fileUrl);
+      if (isVideo) {
+        setVideoModal({ title: m.title, url: directUrl, fileName: m.fileName || "recorded-class.mp4" });
+      } else {
+        window.open(directUrl, "_blank", "noopener,noreferrer");
       }
+      return;
+    }
+    if (m.filePath) {
       try {
         const blob = await api.downloadMaterialBlob(m._id);
         const url = URL.createObjectURL(blob);
@@ -97,7 +104,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
       } catch (err) {
         showToast(err.message, "error");
       }
-    } else if (m.link) {
+    } else if (m.link && !isPlaceholderLink(m.link)) {
       window.open(/^https?:\/\//i.test(m.link) ? m.link : `https://${m.link}`, "_blank", "noopener,noreferrer");
     }
   };
@@ -165,7 +172,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
               <p>{m.desc}</p>
               <div className="item-card-meta"><span>{m.subject}</span><span>By {m.teacher} · {m.date}</span></div>
               <div className="event-actions">
-                {(m.fileUrl || m.filePath || m.link) && (
+                {(m.fileUrl || m.filePath || (m.link && !isPlaceholderLink(m.link))) && (
                   <button type="button" className="btn-soft" onClick={() => handleOpenMedia(m)}>
                     <i className={`fa-solid ${m.type === "Recorded Class" ? "fa-play" : "fa-download"}`} /> {m.type === "Recorded Class" ? "Watch Class" : m.fileName || "Open"}
                   </button>
