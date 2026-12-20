@@ -8,6 +8,7 @@ const TeachingLog = require("../models/TeachingLog");
 const Substitution = require("../models/Substitution");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
+const { uploadBufferToPersistentStorage, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 
 // ---------- ATTENDANCE ----------
 const getAttendance = async (req, res, next) => {
@@ -181,9 +182,12 @@ const createAssignment = async (req, res, next) => {
                 });
             }
         }
-        const payload = { ...req.body };
+        const payload = { ...req.body, teacher: req.body.teacher || req.user.name };
         if (req.file) {
-            payload.attachmentUrl = `/uploads/${req.file.filename}`;
+            const uploaded = await uploadBufferToPersistentStorage(req.file);
+            if (uploaded?.url) {
+                payload.attachmentUrl = uploaded.url;
+            }
             payload.attachmentName = req.file.originalname;
             payload.attachmentType = req.file.mimetype.startsWith("image/") ? "image" : "pdf";
         }
@@ -210,12 +214,23 @@ const submitAssignment = async (req, res, next) => {
         const assignment = await Assignment.findById(req.params.id);
         if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
 
-        const { studentId, studentName, file, pdfData, fileLink, note } = req.body;
+        const studentId = req.user.studentId || req.user.campusId || req.body.studentId;
+        const { studentName, file, pdfData, fileLink, note } = req.body;
+        let fileUrl = "";
+        let fileName = file || "";
+        if (req.file) {
+            const uploaded = await uploadBufferToPersistentStorage(req.file);
+            if (uploaded?.url) fileUrl = uploaded.url;
+            fileName = req.file.originalname || fileName || "submission.pdf";
+        }
+        if (!fileName) fileName = fileLink ? "Submitted Link" : "submission.pdf";
+
         assignment.submissions = assignment.submissions.filter((s) => s.studentId !== studentId);
         assignment.submissions.push({
             studentId,
             studentName: studentName || req.user.name,
-            file,
+            file: fileName,
+            fileUrl,
             pdfData: pdfData || "",
             fileLink: fileLink || "",
             note: note || "",
@@ -228,11 +243,47 @@ const submitAssignment = async (req, res, next) => {
     }
 };
 
+const evaluateAssignmentSubmission = async (req, res, next) => {
+    try {
+        const assignment = await Assignment.findById(req.params.id);
+        if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
+
+        const { studentId, grade, feedback } = req.body;
+        const sub = assignment.submissions.find((s) => s.studentId === studentId);
+        if (!sub) return res.status(404).json({ success: false, message: "Student submission not found" });
+
+        sub.grade = String(grade || "").trim();
+        sub.feedback = String(feedback || "").trim();
+        sub.evaluatedAt = new Date().toISOString().slice(0, 10);
+        await assignment.save();
+
+        await createNotification({
+            title: `Assignment Evaluated: ${assignment.title}`,
+            message: `${req.user.name} evaluated your submission (${sub.grade || "Reviewed"})${sub.feedback ? `: ${sub.feedback}` : "."}`,
+            category: "assignment",
+            targetRoles: ["student"],
+            targetStudentId: studentId,
+            targetYear: assignment.year,
+            sourceId: assignment._id,
+            linkTab: "assignments",
+            createdByName: req.user.name
+        });
+
+        res.json({ success: true, data: assignment });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const deleteAssignment = async (req, res, next) => {
     try {
         const item = await Assignment.findByIdAndDelete(req.params.id);
         if (!item) return res.status(404).json({ success: false, message: "Assignment not found" });
-        await removeNotificationsBySource(req.params.id);
+        await Promise.all([
+            removeNotificationsBySource(req.params.id),
+            deleteStoredMediaByUrl(item.attachmentUrl),
+            ...(item.submissions || []).map((s) => deleteStoredMediaByUrl(s.fileUrl))
+        ]);
         res.json({ success: true, message: "Assignment removed" });
     } catch (error) {
         next(error);
@@ -524,6 +575,7 @@ module.exports = {
     getAssignments,
     createAssignment,
     submitAssignment,
+    evaluateAssignmentSubmission,
     deleteAssignment,
     getExams,
     createExamResult,

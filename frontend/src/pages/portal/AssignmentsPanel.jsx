@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api, resolveMediaUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../../components/Modal";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
@@ -10,7 +10,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 export default function AssignmentsPanel({ showToast, subjectFilter }) {
   const { user } = useAuth();
   const isStudent = user?.role === "student";
-  const canManage = ["teacher"].includes(user?.role);
+  const canManage = ["teacher", "admin"].includes(user?.role);
   const teacherSubjects = getTeacherSubjects(user);
   const teacherYears = getTeacherYears(user);
 
@@ -26,7 +26,9 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
 
   const [form, setForm] = useState({ title: "", year: teacherYears[0] || "1st Year", subject: teacherSubjects[0] || "", dueDate: TODAY, description: "" });
   const [attachmentFile, setAttachmentFile] = useState(null);
-  const [subForm, setSubForm] = useState({ file: "", fileLink: "", note: "" });
+  const [subForm, setSubForm] = useState({ file: "", fileObj: null, fileLink: "", note: "" });
+  const [evalDrafts, setEvalDrafts] = useState({});
+  const [evaluatingId, setEvaluatingId] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -81,21 +83,52 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
     if (submitting) return;
     setSubmitting(true);
     try {
-      await api.submitAssignment(submitTarget._id, {
-        studentId: user.studentId || user.campusId,
-        studentName: user.name,
-        file: subForm.file || "submission.pdf",
-        fileLink: subForm.fileLink,
-        note: subForm.note
-      });
+      let payload;
+      if (subForm.fileObj) {
+        payload = new FormData();
+        payload.append("file", subForm.fileObj);
+        payload.append("studentId", user.studentId || user.campusId);
+        payload.append("studentName", user.name);
+        payload.append("fileLink", subForm.fileLink);
+        payload.append("note", subForm.note);
+      } else {
+        payload = {
+          studentId: user.studentId || user.campusId,
+          studentName: user.name,
+          file: subForm.file || "submission.pdf",
+          fileLink: subForm.fileLink,
+          note: subForm.note
+        };
+      }
+      await api.submitAssignment(submitTarget._id, payload);
       showToast("Assignment submitted!");
       setSubmitTarget(null);
-      setSubForm({ file: "", fileLink: "", note: "" });
+      setSubForm({ file: "", fileObj: null, fileLink: "", note: "" });
       load();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleEvaluate = async (studentId) => {
+    if (!viewTarget?._id || evaluatingId) return;
+    const draft = evalDrafts[studentId] || {};
+    setEvaluatingId(studentId);
+    try {
+      const updated = await api.evaluateAssignmentSubmission(viewTarget._id, {
+        studentId,
+        grade: draft.grade ?? "",
+        feedback: draft.feedback ?? ""
+      });
+      setViewTarget(updated);
+      showToast("Evaluation saved");
+      load();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setEvaluatingId("");
     }
   };
 
@@ -160,15 +193,15 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
                 {a.attachmentUrl && (
                   <div style={{ margin: "10px 0" }}>
                     {a.attachmentType === "image" || /\.(png|jpe?g|webp|gif)$/i.test(a.attachmentUrl) ? (
-                      <a href={a.attachmentUrl} target="_blank" rel="noreferrer" style={{ display: "block" }}>
+                      <a href={resolveMediaUrl(a.attachmentUrl)} target="_blank" rel="noreferrer" style={{ display: "block" }}>
                         <img
-                          src={a.attachmentUrl}
+                          src={resolveMediaUrl(a.attachmentUrl)}
                           alt={a.attachmentName || a.title}
                           style={{ width: "100%", maxHeight: "180px", objectFit: "cover", borderRadius: "10px", border: "1px solid rgba(52,69,53,0.14)" }}
                         />
                       </a>
                     ) : (
-                      <a href={a.attachmentUrl} target="_blank" rel="noreferrer" className="btn-soft" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <a href={resolveMediaUrl(a.attachmentUrl)} target="_blank" rel="noreferrer" className="btn-soft" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                         <i className="fa-solid fa-file-pdf" /> {a.attachmentName || "View Task PDF"}
                       </a>
                     )}
@@ -177,7 +210,18 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
                 <div className="item-card-meta"><span>Subject: {a.subject}</span><span>By {a.teacher}</span></div>
                 <div className="event-actions">
                   {isStudent ? (
-                    mySub ? <span className="badge badge-success">Submitted ({mySub.submittedAt})</span> : (
+                    mySub ? (
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+                        <span className="badge badge-success">Submitted ({mySub.submittedAt})</span>
+                        {mySub.grade && <span className="badge badge-info">Grade: {mySub.grade}</span>}
+                        {mySub.fileUrl && (
+                          <a href={resolveMediaUrl(mySub.fileUrl)} target="_blank" rel="noreferrer" className="btn-soft">
+                            <i className="fa-solid fa-file-pdf" /> My PDF
+                          </a>
+                        )}
+                        {mySub.feedback && <span className="text-muted" style={{ fontSize: "0.85rem" }}>Feedback: {mySub.feedback}</span>}
+                      </div>
+                    ) : (
                       <button type="button" className="btn-primary" onClick={() => setSubmitTarget(a)}>Submit Assignment</button>
                     )
                   ) : (
@@ -212,22 +256,75 @@ export default function AssignmentsPanel({ showToast, subjectFilter }) {
 
       <Modal open={Boolean(submitTarget)} title={`Submit: ${submitTarget?.title || ""}`} onClose={() => setSubmitTarget(null)}>
         <form className="modal-form" onSubmit={handleSubmit}>
-          <div><label>PDF Filename</label><input type="file" accept="application/pdf,.pdf" onChange={(e) => setSubForm((p) => ({ ...p, file: e.target.files?.[0]?.name || "submission.pdf" }))} /></div>
+          <div>
+            <label>Upload PDF</label>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => {
+                const f = e.target.files?.[0] || null;
+                setSubForm((p) => ({ ...p, fileObj: f, file: f?.name || "" }));
+              }}
+            />
+          </div>
           <div><label>Link (optional)</label><input value={subForm.fileLink} onChange={(e) => setSubForm((p) => ({ ...p, fileLink: e.target.value }))} placeholder="https://..." /></div>
           <div><label>Note</label><textarea rows={3} value={subForm.note} onChange={(e) => setSubForm((p) => ({ ...p, note: e.target.value }))} required /></div>
-          <button type="submit" className="btn-primary btn-full">Submit Work</button>
+          <button type="submit" className="btn-primary btn-full" disabled={submitting}>{submitting ? "Submitting..." : "Submit Work"}</button>
         </form>
       </Modal>
 
       <Modal open={Boolean(viewTarget)} title={`Submissions — ${viewTarget?.title || ""}`} onClose={() => setViewTarget(null)}>
         <div className="compact-list">
           {(viewTarget?.submissions || []).length ? (
-            viewTarget.submissions.map((s) => (
-              <div key={s.studentId} className="compact-item">
-                <div><strong>{s.studentName} ({s.studentId})</strong><span>{s.file} · {s.note}</span></div>
-                <span className="badge badge-success">{s.submittedAt}</span>
-              </div>
-            ))
+            viewTarget.submissions.map((s) => {
+              const draft = evalDrafts[s.studentId] || { grade: s.grade || "", feedback: s.feedback || "" };
+              return (
+                <div key={s.studentId} className="compact-item" style={{ flexDirection: "column", alignItems: "stretch", gap: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <div>
+                      <strong>{s.studentName} ({s.studentId})</strong>
+                      <div>{s.file}{s.note ? ` · ${s.note}` : ""}</div>
+                    </div>
+                    <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+                      {s.fileUrl && (
+                        <a href={resolveMediaUrl(s.fileUrl)} target="_blank" rel="noreferrer" className="btn-soft">
+                          <i className="fa-solid fa-file-pdf" /> Open PDF
+                        </a>
+                      )}
+                      {s.fileLink && (
+                        <a href={s.fileLink} target="_blank" rel="noreferrer" className="btn-soft">Link</a>
+                      )}
+                      {s.grade && <span className="badge badge-info">Grade: {s.grade}</span>}
+                      <span className="badge badge-success">{s.submittedAt}</span>
+                    </div>
+                  </div>
+                  {canManage && (
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                      <input
+                        placeholder="Grade (e.g. A+ / 18/20)"
+                        value={draft.grade}
+                        onChange={(e) => setEvalDrafts((p) => ({ ...p, [s.studentId]: { ...draft, grade: e.target.value } }))}
+                        style={{ flex: "1 1 120px" }}
+                      />
+                      <input
+                        placeholder="Feedback"
+                        value={draft.feedback}
+                        onChange={(e) => setEvalDrafts((p) => ({ ...p, [s.studentId]: { ...draft, feedback: e.target.value } }))}
+                        style={{ flex: "2 1 180px" }}
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={evaluatingId === s.studentId}
+                        onClick={() => handleEvaluate(s.studentId)}
+                      >
+                        {evaluatingId === s.studentId ? "Saving..." : "Evaluate"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
           ) : <p>No student submissions yet.</p>}
         </div>
       </Modal>

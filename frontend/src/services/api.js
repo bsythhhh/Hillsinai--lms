@@ -118,8 +118,16 @@ export const api = {
         payload instanceof FormData ? { timeout: TIMEOUT_UPLOAD, onUploadProgress } : undefined
       )
       .then((r) => r.data),
-  submitAssignment: (id, payload) =>
-    apiClient.post(`/assignments/${id}/submit`, payload).then((r) => r.data),
+  submitAssignment: (id, payload, onUploadProgress) =>
+    apiClient
+      .post(
+        `/assignments/${id}/submit`,
+        payload,
+        payload instanceof FormData ? { timeout: TIMEOUT_UPLOAD, onUploadProgress } : undefined
+      )
+      .then((r) => r.data),
+  evaluateAssignmentSubmission: (id, payload) =>
+    apiClient.patch(`/assignments/${id}/evaluate`, payload).then((r) => r.data),
   deleteAssignment: (id) => apiClient.delete(`/assignments/${id}`).then((r) => r.data),
 
   // Materials (with multer multipart upload)

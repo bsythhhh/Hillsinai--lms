@@ -5,9 +5,13 @@ const submissionSchema = new mongoose.Schema(
         studentId: { type: String, required: true },
         studentName: { type: String, default: "" },
         file: { type: String, required: true },
+        fileUrl: { type: String, default: "" },
         pdfData: { type: String, default: "" },
         fileLink: { type: String, default: "" },
         note: { type: String, default: "" },
+        grade: { type: String, default: "" },
+        feedback: { type: String, default: "" },
+        evaluatedAt: { type: String, default: "" },
         submittedAt: { type: String, required: true }
     },
     { _id: false }

@@ -17,6 +17,7 @@ const materialSchema = new mongoose.Schema(
     fileName: { type: String, default: "" },
     fileMime: { type: String, default: "" },
     filePath: { type: String, default: "" },
+    fileUrl: { type: String, default: "" },
     fileSize: { type: Number, default: 0 },
     desc: { type: String, required: true, trim: true }
   },

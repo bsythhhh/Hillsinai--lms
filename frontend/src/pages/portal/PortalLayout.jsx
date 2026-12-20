@@ -40,7 +40,7 @@ const NAV_ITEMS = [
   { id: "live-classes", label: "Live Classes", icon: "fa-video", roles: ["teacher", "student"] },
   { id: "doubts", label: "Ask a Doubt", icon: "fa-circle-question", roles: ["student", "teacher"] },
   { id: "performance", label: "Performance", icon: "fa-star-half-stroke", roles: ["teacher", "coordinator", "admin"] },
-  { id: "assignments", label: "Assignments", icon: "fa-file-pen", roles: ["teacher", "student"] },
+  { id: "assignments", label: "Assignments", icon: "fa-file-pen", roles: ["admin", "teacher", "student"] },
   { id: "materials", label: "Study Materials", icon: "fa-book-open", roles: ["teacher", "student"] },
   { id: "quizzes", label: "Quizzes & Tests", icon: "fa-stopwatch", roles: ["teacher", "student"] },
   { id: "exams", label: "Exams & Results", icon: "fa-award", roles: ["admin", "teacher", "student"] },

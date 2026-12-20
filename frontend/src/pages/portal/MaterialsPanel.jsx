@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../services/api";
+import { api, resolveMediaUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../../components/Modal";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
@@ -74,11 +74,15 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
   };
 
   const handleOpenMedia = async (m) => {
-    if (m.filePath) {
+    if (m.fileUrl || m.filePath) {
+      const isVideo = (m.fileMime && m.fileMime.startsWith("video/")) || /\.(mp4|webm|ogg|mov)$/i.test(m.fileName || "") || m.type === "Recorded Class";
+      if (isVideo && m.fileUrl) {
+        setVideoModal({ title: m.title, url: resolveMediaUrl(m.fileUrl), fileName: m.fileName || "recorded-class.mp4" });
+        return;
+      }
       try {
         const blob = await api.downloadMaterialBlob(m._id);
         const url = URL.createObjectURL(blob);
-        const isVideo = (m.fileMime && m.fileMime.startsWith("video/")) || /\.(mp4|webm|ogg|mov)$/i.test(m.fileName || "") || m.type === "Recorded Class";
         if (isVideo) {
           setVideoModal({ title: m.title, url, fileName: m.fileName || "recorded-class.mp4" });
         } else {
@@ -161,7 +165,7 @@ export default function MaterialsPanel({ showToast, subjectFilter }) {
               <p>{m.desc}</p>
               <div className="item-card-meta"><span>{m.subject}</span><span>By {m.teacher} · {m.date}</span></div>
               <div className="event-actions">
-                {(m.filePath || m.link) && (
+                {(m.fileUrl || m.filePath || m.link) && (
                   <button type="button" className="btn-soft" onClick={() => handleOpenMedia(m)}>
                     <i className={`fa-solid ${m.type === "Recorded Class" ? "fa-play" : "fa-download"}`} /> {m.type === "Recorded Class" ? "Watch Class" : m.fileName || "Open"}
                   </button>

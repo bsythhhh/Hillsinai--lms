@@ -3,6 +3,7 @@ const path = require("path");
 const Material = require("../models/Material");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
+const { uploadBufferToPersistentStorage, streamGridFsMedia, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 
 const getMaterials = async (req, res, next) => {
   try {
@@ -39,6 +40,11 @@ const createMaterial = async (req, res, next) => {
       }
     }
     const file = req.file;
+    let uploadedUrl = "";
+    if (file) {
+      const uploaded = await uploadBufferToPersistentStorage(file);
+      if (uploaded?.url) uploadedUrl = uploaded.url;
+    }
     const item = await Material.create({
       title,
       type: type || "Study Material",
@@ -50,7 +56,8 @@ const createMaterial = async (req, res, next) => {
       link: (link || "").trim(),
       fileName: file ? file.originalname : "",
       fileMime: file ? file.mimetype : "",
-      filePath: file ? file.filename : "",
+      filePath: file ? file.originalname : "",
+      fileUrl: uploadedUrl,
       fileSize: file ? file.size : 0,
       desc
     });
@@ -74,6 +81,19 @@ const downloadMaterial = async (req, res, next) => {
   try {
     const item = await Material.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Material not found" });
+
+    if (item.fileUrl) {
+      const gridMatch = String(item.fileUrl).match(/\/api\/media\/([a-f0-9]{24})/i);
+      if (gridMatch) {
+        res.setHeader("Content-Disposition", `inline; filename="${item.fileName || "material"}"`);
+        req.params.id = gridMatch[1];
+        return streamGridFsMedia(req, res, next);
+      }
+      if (/^https?:\/\//i.test(item.fileUrl)) {
+        return res.redirect(item.fileUrl);
+      }
+    }
+
     if (!item.filePath) {
       return res.status(404).json({ success: false, message: "No uploaded file attached to this material" });
     }
@@ -113,7 +133,10 @@ const deleteMaterial = async (req, res, next) => {
   try {
     const item = await Material.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Material not found" });
-    await removeNotificationsBySource(req.params.id);
+    await Promise.all([
+      removeNotificationsBySource(req.params.id),
+      deleteStoredMediaByUrl(item.fileUrl)
+    ]);
 
     if (item.filePath) {
       const fullPath = path.join(__dirname, "..", "uploads", item.filePath);

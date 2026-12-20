@@ -10,6 +10,7 @@ const {
     getAssignments,
     createAssignment,
     submitAssignment,
+    evaluateAssignmentSubmission,
     deleteAssignment,
     getExams,
     createExamResult,
@@ -27,7 +28,7 @@ const {
 } = require("../controllers/academicController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { validateRequest } = require("../middleware/errorMiddleware");
-const { uploadMaterial } = require("../middleware/uploadMiddleware");
+const { uploadMediaMemory } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -65,7 +66,7 @@ router.post(
     "/assignments",
     protect,
     authorize("admin", "teacher"),
-    uploadMaterial.single("attachment"),
+    uploadMediaMemory.single("attachment"),
     [
         body("title").trim().notEmpty().withMessage("Title is required"),
         body("subject").trim().notEmpty().withMessage("Subject is required"),
@@ -75,7 +76,8 @@ router.post(
     validateRequest,
     createAssignment
 );
-router.post("/assignments/:id/submit", protect, authorize("student"), submitAssignment);
+router.post("/assignments/:id/submit", protect, authorize("student"), uploadMediaMemory.single("file"), submitAssignment);
+router.patch("/assignments/:id/evaluate", protect, authorize("admin", "teacher"), evaluateAssignmentSubmission);
 router.delete("/assignments/:id", protect, authorize("admin", "teacher"), deleteAssignment);
 
 // Exams & Results

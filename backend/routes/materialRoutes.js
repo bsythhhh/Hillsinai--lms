@@ -8,7 +8,7 @@ const {
 } = require("../controllers/materialController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { validateRequest } = require("../middleware/errorMiddleware");
-const { uploadMaterial } = require("../middleware/uploadMiddleware");
+const { uploadMediaMemory } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -17,7 +17,7 @@ router.post(
   "/materials",
   protect,
   authorize("admin", "teacher", "faculty"),
-  uploadMaterial.single("file"),
+  uploadMediaMemory.single("file"),
   [
     body("title").trim().notEmpty().withMessage("Material title is required"),
     body("subject").trim().notEmpty().withMessage("Subject is required"),
