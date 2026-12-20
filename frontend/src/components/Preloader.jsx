@@ -41,8 +41,8 @@ const PRELOADER_CSS = `
   .pl-video-crop::after {
     content: "";
     position: absolute;
-    inset: -2px;
-    border: 10px solid #ffffff;
+    inset: 0;
+    border: 14px solid #ffffff;
     pointer-events: none;
     z-index: 2;
   }
@@ -54,7 +54,7 @@ const PRELOADER_CSS = `
     background: #ffffff;
     border: none;
     outline: none;
-    transform: scale(1.02);
+    clip-path: inset(8px);
   }
   .pl-aura {
     position: absolute;
