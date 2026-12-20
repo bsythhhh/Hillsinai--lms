@@ -8,6 +8,7 @@ const TeachingLog = require("../models/TeachingLog");
 const Attendance = require("../models/Attendance");
 const Substitution = require("../models/Substitution");
 const { createNotification, removeNotificationsBySource } = require("../utils/notify");
+const { getCollegeDayStatus, getLocalTodayDate } = require("../utils/academicCalendar");
 
 function formatNameCase(str) {
   return String(str || "")
@@ -154,16 +155,19 @@ const getStaff = async (req, res, next) => {
       query.$or = [{ name: rx }, { campusId: rx }, { designation: rx }];
     }
     const staff = await User.find(query).select("-password").sort({ createdAt: -1 });
-    const targetDate = date || new Date().toISOString().slice(0, 10);
-    const attRecords = await StaffAttendance.find({ date: targetDate });
+    const targetDate = date || getLocalTodayDate();
+    const [attRecords, dayStatus] = await Promise.all([
+      StaffAttendance.find({ date: targetDate }),
+      getCollegeDayStatus(targetDate)
+    ]);
     const attMap = Object.fromEntries(attRecords.map((r) => [r.staffId, r.status]));
 
     const data = staff.map((s) => {
       const obj = s.toObject();
-      obj.dateStatus = attMap[obj.campusId] || obj.staffStatus || "Present";
+      obj.dateStatus = dayStatus.isLeave ? "On Leave" : attMap[obj.campusId] || obj.staffStatus || "Present";
       return obj;
     });
-    res.json({ success: true, count: data.length, data });
+    res.json({ success: true, count: data.length, isLeaveDay: dayStatus.isLeave, leaveInfo: dayStatus, data });
   } catch (error) {
     next(error);
   }
@@ -237,7 +241,14 @@ const toggleStaffStatus = async (req, res, next) => {
 const markStaffAttendance = async (req, res, next) => {
   try {
     const { date, entries } = req.body;
-    const targetDate = date || new Date().toISOString().slice(0, 10);
+    const targetDate = date || getLocalTodayDate();
+    const dayStatus = await getCollegeDayStatus(targetDate);
+    if (dayStatus.isLeave) {
+      return res.status(400).json({
+        success: false,
+        message: `College is on leave on ${targetDate} (${dayStatus.label}). Teacher attendance is automatically On Leave.`
+      });
+    }
     const ops = entries.map((e) => ({
       updateOne: {
         filter: { date: targetDate, staffId: e.staffId },

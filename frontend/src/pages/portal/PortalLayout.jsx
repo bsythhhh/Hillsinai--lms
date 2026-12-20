@@ -43,8 +43,8 @@ const NAV_ITEMS = [
   { id: "quizzes", label: "Quizzes & Tests", icon: "fa-stopwatch", roles: ["teacher", "student"] },
   { id: "exams", label: "Exams & Results", icon: "fa-award", roles: ["admin", "teacher", "student"] },
   { id: "fees", label: "Fee Management", icon: "fa-wallet", roles: ["admin", "finance", "faculty", "student"] },
-  { id: "events", label: "Events & Notices", icon: "fa-bullhorn", roles: ["admin", "coordinator", "media", "teacher", "student"] },
-  { id: "gallery", label: "Campus Gallery", icon: "fa-images", roles: ["media", "admin", "coordinator"] },
+  { id: "events", label: "Events & Notices", icon: "fa-bullhorn", roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
+  { id: "gallery", label: "Campus Gallery", icon: "fa-images", roles: ["media", "admin", "coordinator", "teacher", "student", "sro", "finance", "faculty"] },
   { id: "teaching-log", label: "Daily Teaching Log", icon: "fa-book", roles: ["admin", "coordinator", "teacher"] },
   { id: "teacher-profile", label: "My Teacher Profile", icon: "fa-id-badge", roles: ["teacher"] }
 ];

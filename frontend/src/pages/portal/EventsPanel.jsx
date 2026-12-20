@@ -13,7 +13,7 @@ const TODAY = getLocalToday();
 
 export default function EventsPanel({ showToast }) {
   const { user } = useAuth();
-  const canManage = ["admin", "coordinator", "media"].includes(user?.role);
+  const canManage = user?.role === "media";
   const isStudent = user?.role === "student";
 
   const [events, setEvents] = useState([]);

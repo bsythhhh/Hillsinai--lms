@@ -6,6 +6,12 @@ import Modal from "../../components/Modal";
 import { exportTableToPdf } from "../../utils/exportPdf";
 import { TIMETABLE_BY_YEAR, getSlotsForDate } from "../../utils/timetable";
 import { canTeacherAccessSubject } from "../../utils/teacherScope";
+import { getCalendarDayInfo } from "../../utils/academicCalendar";
+
+function getLocalToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 
 const BCA_SUBJECTS = [
   "Discrete Mathematics",
@@ -17,7 +23,7 @@ const BCA_SUBJECTS = [
   "OJT Weekly Assessment"
 ];
 const BCA_YEARS = ["1st Year", "2nd Year", "3rd Year"];
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = getLocalToday();
 
 export default function StaffPanel({ showToast }) {
   const { user } = useAuth();
@@ -25,6 +31,7 @@ export default function StaffPanel({ showToast }) {
 
   const [staff, setStaff] = useState([]);
   const [substitutions, setSubstitutions] = useState([]);
+  const [holidays, setHolidays] = useState([]);
   const [search, setSearch] = useState("");
   const [date, setDate] = useState(TODAY);
   const [loading, setLoading] = useState(true);
@@ -47,12 +54,14 @@ export default function StaffPanel({ showToast }) {
     setLoading(true);
     setError("");
     try {
-      const [res, subRes] = await Promise.all([
+      const [res, subRes, holRes] = await Promise.all([
         api.getStaff({ search: search || undefined, date }),
-        api.getSubstitutions({ date })
+        api.getSubstitutions({ date }),
+        api.getHolidays()
       ]);
       setStaff(res.data || []);
       setSubstitutions(subRes.data || []);
+      setHolidays(holRes.data || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -244,6 +253,8 @@ export default function StaffPanel({ showToast }) {
     }
   };
 
+  const dayInfo = getCalendarDayInfo(date, holidays);
+
   const columns = [
     { key: "campusId", label: "Staff ID", render: (s) => <strong style={{ whiteSpace: "nowrap" }}>{s.campusId}</strong> },
     { key: "name", label: "Name" },
@@ -263,7 +274,9 @@ export default function StaffPanel({ showToast }) {
       key: "attendance",
       label: `Attendance (${date})`,
       render: (s) =>
-        canEdit ? (
+        dayInfo.isLeave ? (
+          <span className="badge badge-warn">On Leave (College Leave)</span>
+        ) : canEdit ? (
           <div className="action-btns">
             {["Present", "Absent", "On Leave"].map((st) => (
               <button
@@ -288,7 +301,7 @@ export default function StaffPanel({ showToast }) {
       render: (s) =>
         canEdit ? (
           <div className="action-btns">
-            {(s.dateStatus === "Absent" || s.dateStatus === "On Leave") && (
+            {!dayInfo.isLeave && (s.dateStatus === "Absent" || s.dateStatus === "On Leave") && (
               <button type="button" className="btn-soft" title="Assign Substitute" onClick={() => openSubModal(s)}>
                 Substitute
               </button>
@@ -329,7 +342,9 @@ export default function StaffPanel({ showToast }) {
             </button>
             {canEdit && (
               <>
-                <button type="button" className="btn-soft" onClick={markAllPresent}>Mark All Present</button>
+                {!dayInfo.isLeave && (
+                  <button type="button" className="btn-soft" onClick={markAllPresent}>Mark All Present</button>
+                )}
                 <button
                   type="button"
                   className="btn-primary"
@@ -342,6 +357,12 @@ export default function StaffPanel({ showToast }) {
           </div>
         </div>
       </div>
+
+      {dayInfo.isLeave && (
+        <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 12, background: "#fef2f2", border: "1px solid rgba(220,38,38,0.35)", color: "#991b1b", fontWeight: 700 }}>
+          <i className="fa-solid fa-calendar-xmark" /> {dayInfo.source}: {dayInfo.label} ({date}) — All teachers are automatically marked On Leave.
+        </div>
+      )}
 
       {loading ? <p>Loading staff...</p> : error ? <p style={{ color: "#991b1b" }}>{error}</p> : <DataTable columns={columns} rows={staff} />}
 

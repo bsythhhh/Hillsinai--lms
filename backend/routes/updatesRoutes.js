@@ -23,7 +23,7 @@ router.get("/updates", getUpdates);
 router.post(
   "/updates",
   protect,
-  authorize("admin", "coordinator", "teacher", "media"),
+  authorize("media"),
   uploadMediaMemory.fields([
     { name: "media", maxCount: 1 },
     { name: "photo", maxCount: 1 },
@@ -40,7 +40,7 @@ router.post(
   createUpdate
 );
 router.post("/updates/:id/register", protect, authorize("student"), toggleEventRegistration);
-router.delete("/updates/:id", protect, authorize("admin", "coordinator", "teacher", "media"), deleteUpdate);
+router.delete("/updates/:id", protect, authorize("media"), deleteUpdate);
 
 router.post(
   "/contact",
@@ -59,10 +59,10 @@ router.get("/gallery", getGalleryPhotos);
 router.post(
   "/gallery",
   protect,
-  authorize("admin", "coordinator", "media"),
+  authorize("media"),
   uploadMediaMemory.single("photo"),
   createGalleryPhoto
 );
-router.delete("/gallery/:id", protect, authorize("admin", "coordinator", "media"), deleteGalleryPhoto);
+router.delete("/gallery/:id", protect, authorize("media"), deleteGalleryPhoto);
 
 module.exports = router;

@@ -5,10 +5,12 @@ const Assignment = require("../models/Assignment");
 const Fee = require("../models/Fee");
 const EventUpdate = require("../models/EventUpdate");
 const TeachingLog = require("../models/TeachingLog");
+const { getCollegeDayStatus, getLocalTodayDate } = require("../utils/academicCalendar");
 
 const getDashboardOverview = async (req, res, next) => {
     try {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getLocalTodayDate();
+        const dayStatus = await getCollegeDayStatus(today);
 
         const [
             totalStudents,
@@ -41,7 +43,7 @@ const getDashboardOverview = async (req, res, next) => {
                 kpis: {
                     totalStudents,
                     totalTeachers,
-                    presentTeachers,
+                    presentTeachers: dayStatus.isLeave ? 0 : presentTeachers,
                     attendancePct,
                     activeAssignments,
                     pendingFeesCount

@@ -324,6 +324,11 @@ a {
     box-shadow: 0 0 0 4px rgba(145, 170, 134, 0.2);
 }
 
+.input-icon-wrap input::-ms-reveal,
+.input-icon-wrap input::-ms-clear {
+    display: none;
+}
+
 .eye-btn {
     position: absolute;
     right: 12px;

@@ -6,7 +6,7 @@ import Modal from "../../components/Modal";
 
 export default function GalleryPanel({ showToast }) {
   const { user } = useAuth();
-  const canManage = ["media", "admin", "coordinator"].includes(user?.role);
+  const canManage = user?.role === "media";
 
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
