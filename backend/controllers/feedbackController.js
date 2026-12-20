@@ -97,10 +97,15 @@ const deleteDoubt = async (req, res, next) => {
   }
 };
 
+function getLocalCurrentMonth() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+}
+
 // ---------- PERFORMANCE REVIEWS ----------
 const getPerformanceReviews = async (req, res, next) => {
   try {
-    const { reviewType } = req.query;
+    const { reviewType, month } = req.query;
     const query = {};
     if (reviewType && reviewType !== "all") query.reviewType = reviewType;
 
@@ -109,7 +114,10 @@ const getPerformanceReviews = async (req, res, next) => {
       query.reviewerId = req.user.campusId || String(req.user._id);
     }
 
-    const list = await PerformanceReview.find(query).sort({ createdAt: -1 });
+    let list = await PerformanceReview.find(query).sort({ createdAt: -1 });
+    if (month && month !== "all") {
+      list = list.filter((r) => (r.month || (r.createdAt ? r.createdAt.toISOString().slice(0, 7) : "")) === month);
+    }
     res.json({ success: true, count: list.length, data: list });
   } catch (error) {
     next(error);
@@ -118,7 +126,8 @@ const getPerformanceReviews = async (req, res, next) => {
 
 const createPerformanceReview = async (req, res, next) => {
   try {
-    const { reviewType, targetId, targetName, year, subject, rating, reason } = req.body;
+    const { reviewType, targetId, targetName, year, subject, rating, reason, month } = req.body;
+    const reviewMonth = month && /^\d{4}-\d{2}$/.test(String(month)) ? String(month) : getLocalCurrentMonth();
 
     if (req.user.role === "teacher") {
       if (reviewType !== "student") {
@@ -146,12 +155,13 @@ const createPerformanceReview = async (req, res, next) => {
       reason,
       reviewerId: req.user.campusId || String(req.user._id),
       reviewerName: req.user.name,
-      reviewerRole: req.user.role
+      reviewerRole: req.user.role,
+      month: reviewMonth
     });
 
     await createNotification({
-      title: `${reviewType === "student" ? "Student" : "Teacher"} Performance: ${rating}`,
-      message: `${req.user.name} rated ${targetName} as ${rating}. Reason: ${reason}`,
+      title: `${reviewType === "student" ? "Student" : "Teacher"} Performance (${reviewMonth}): ${rating}`,
+      message: `${req.user.name} rated ${targetName} as ${rating} for ${reviewMonth}. Reason: ${reason}`,
       category: "update",
       targetRoles: reviewType === "student" ? ["admin", "coordinator"] : ["admin"],
       linkTab: "performance",

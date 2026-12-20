@@ -149,7 +149,7 @@ const sendTeacherAlert = async (req, res, next) => {
     let sentCount = 0;
 
     for (const item of items) {
-      const { teacherId, subject = "", year = "all", alertType = "daily-log", date = "", slotTime = "", message } = item || {};
+      const { teacherId, subject = "", year = "all", alertType = "daily-log", date = "", slotTime = "", month = "", message } = item || {};
       if (!teacherId) continue;
 
       const isPerformance = alertType === "performance";
@@ -157,14 +157,14 @@ const sendTeacherAlert = async (req, res, next) => {
       const title = isAttendance
         ? `Reminder: Mark Attendance${subject ? ` (${subject})` : ""}`
         : isPerformance
-        ? `Reminder: Submit Student Performance${subject ? ` (${subject})` : ""}`
+        ? `Monthly Performance Due${subject ? ` (${subject})` : ""}`
         : `Reminder: Submit Daily Teaching Log${subject ? ` (${subject})` : ""}`;
       const body =
         message ||
         (isAttendance
           ? `${req.user.name} (${req.user.role}) requested you to mark attendance for ${year && year !== "all" ? `${year} · ` : ""}${subject || "your class"}${slotTime ? ` (${slotTime})` : ""}${date ? ` on ${date}` : ""}.`
           : isPerformance
-          ? `${req.user.name} (${req.user.role}) requested you to submit ${year && year !== "all" ? `${year} ` : ""}student performance${subject ? ` for ${subject}` : ""}.`
+          ? `${req.user.name} (${req.user.role}) reminded you to submit ${year && year !== "all" ? `${year} ` : ""}student performance${subject ? ` for ${subject}` : ""}${month ? ` (${month})` : ""} before the end of the month.`
           : `${req.user.name} (${req.user.role}) requested you to submit your Daily Teaching Log${subject ? ` for ${subject}` : ""}${year && year !== "all" ? ` (${year})` : ""}.`);
 
       await createNotification({

@@ -8,6 +8,26 @@ import { ALL_YEARS, getTeacherSubjects, getTeacherYears } from "../../utils/teac
 
 const RATINGS = ["Excellent", "Good", "Average", "Bad"];
 
+function getLocalCurrentMonth() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+}
+
+function getMonthEndInfo(monthStr) {
+  const [y, m] = String(monthStr || getLocalCurrentMonth()).split("-").map(Number);
+  const lastDay = new Date(y, m, 0);
+  const monthLabel = lastDay.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  const deadlineLabel = lastDay.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const now = new Date();
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.ceil((lastDay.getTime() - todayLocal.getTime()) / 86400000);
+  return { monthLabel, deadlineLabel, daysLeft };
+}
+
+function getReviewMonth(r) {
+  return r.month || (r.createdAt ? r.createdAt.slice(0, 7) : "");
+}
+
 function ratingBadgeClass(rating) {
   if (rating === "Excellent" || rating === "Good") return "badge-success";
   if (rating === "Average") return "badge-warn";
@@ -27,6 +47,7 @@ export default function PerformancePanel({ showToast }) {
   const [students, setStudents] = useState([]);
   const [staff, setStaff] = useState([]);
   const [ratingFilter, setRatingFilter] = useState("all");
+  const [monthFilter, setMonthFilter] = useState(() => getLocalCurrentMonth());
   const [typeTab, setTypeTab] = useState(isCoordinator ? "student" : isAdmin ? "teacher" : "student");
   const [yearFilter, setYearFilter] = useState("1st Year");
   const [selectedSubject, setSelectedSubject] = useState(null);
@@ -46,7 +67,7 @@ export default function PerformancePanel({ showToast }) {
     setLoading(true);
     try {
       const [revRes, stuRes, stfRes] = await Promise.all([
-        api.getPerformanceReviews(),
+        api.getPerformanceReviews({ month: monthFilter || "all" }),
         isTeacher ? api.getStudents() : Promise.resolve({ data: [] }),
         isSupervisor ? api.getStaff() : Promise.resolve({ data: [] })
       ]);
@@ -80,7 +101,7 @@ export default function PerformancePanel({ showToast }) {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [monthFilter]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -95,7 +116,8 @@ export default function PerformancePanel({ showToast }) {
           year: st.year,
           subject: form.subject,
           rating: form.rating,
-          reason: form.reason
+          reason: form.reason,
+          month: monthFilter
         });
         showToast("Student performance sent to Coordinator & Admin");
       } else if (isCoordinator) {
@@ -107,7 +129,8 @@ export default function PerformancePanel({ showToast }) {
           targetName: tr.name,
           subject: form.subject || tr.subjects?.[0] || "",
           rating: form.rating,
-          reason: form.reason
+          reason: form.reason,
+          month: monthFilter
         });
         showToast("Teacher performance sent to Admin");
       }
@@ -136,6 +159,13 @@ export default function PerformancePanel({ showToast }) {
     return tr.subjects.some((s) => matchesCatalogSubject(s, subjectName));
   };
 
+  const { monthLabel, deadlineLabel, daysLeft } = useMemo(() => getMonthEndInfo(monthFilter), [monthFilter]);
+
+  const monthReviews = useMemo(
+    () => reviews.filter((r) => !monthFilter || getReviewMonth(r) === monthFilter),
+    [reviews, monthFilter]
+  );
+
   const missingStudentPerfTeachers = useMemo(() => {
     if (!isSupervisor || typeTab !== "student") return [];
     return staff.filter((t) => {
@@ -144,7 +174,7 @@ export default function PerformancePanel({ showToast }) {
       if (yearFilter !== "all" && !tYears.includes(yearFilter)) return false;
       if (selectedSubject && !tSubjects.some((s) => matchesCatalogSubject(s, selectedSubject.name))) return false;
 
-      const hasSubmitted = reviews.some((r) => {
+      const hasSubmitted = monthReviews.some((r) => {
         if (r.reviewType !== "student") return false;
         if (r.reviewerId !== t.campusId) return false;
         if (yearFilter !== "all" && r.year !== yearFilter) return false;
@@ -153,7 +183,34 @@ export default function PerformancePanel({ showToast }) {
       });
       return !hasSubmitted;
     });
-  }, [isSupervisor, typeTab, staff, reviews, yearFilter, selectedSubject]);
+  }, [isSupervisor, typeTab, staff, monthReviews, yearFilter, selectedSubject]);
+
+  const pendingStudentsForTeacher = useMemo(() => {
+    if (!isTeacher) return [];
+    return students.filter(
+      (s) =>
+        s.year === selectedYear &&
+        !monthReviews.some(
+          (r) =>
+            r.reviewType === "student" &&
+            r.targetId === s.studentId &&
+            (!form.subject || matchesCatalogSubject(r.subject, form.subject))
+        )
+    );
+  }, [isTeacher, students, selectedYear, monthReviews, form.subject]);
+
+  const pendingTeachersForCoordinator = useMemo(() => {
+    if (!isCoordinator || typeTab !== "teacher") return [];
+    return staff.filter(
+      (t) =>
+        !monthReviews.some(
+          (r) =>
+            r.reviewType === "teacher" &&
+            r.targetId === t.campusId &&
+            (!selectedSubject || teacherReviewMatchesSubject(r, selectedSubject.name))
+        )
+    );
+  }, [isCoordinator, typeTab, staff, monthReviews, selectedSubject]);
 
   const sendAlertToTeacher = async (teacher) => {
     setSendingAlertId(teacher.campusId);
@@ -163,6 +220,7 @@ export default function PerformancePanel({ showToast }) {
         teacherName: teacher.name,
         subject: selectedSubject?.name || teacher.subjects?.[0] || "",
         year: yearFilter !== "all" ? yearFilter : "all",
+        month: monthLabel,
         alertType: "performance"
       });
       showToast(`Performance alert sent to ${teacher.name}`);
@@ -183,6 +241,7 @@ export default function PerformancePanel({ showToast }) {
           teacherName: t.name,
           subject: selectedSubject?.name || t.subjects?.[0] || "",
           year: yearFilter !== "all" ? yearFilter : "all",
+          month: monthLabel,
           alertType: "performance"
         }))
       });
@@ -194,7 +253,7 @@ export default function PerformancePanel({ showToast }) {
     }
   };
 
-  const visibleReviews = reviews.filter((r) => {
+  const visibleReviews = monthReviews.filter((r) => {
     if (isSupervisor && r.reviewType !== typeTab) return false;
     if (isSupervisor && typeTab === "student" && yearFilter !== "all" && r.year !== yearFilter) return false;
     if (isSupervisor && selectedSubject) {
@@ -254,6 +313,12 @@ export default function PerformancePanel({ showToast }) {
               ))}
             </select>
           )}
+          <input
+            type="month"
+            className="date-input"
+            value={monthFilter}
+            onChange={(e) => setMonthFilter(e.target.value || getLocalCurrentMonth())}
+          />
           <select value={ratingFilter} onChange={(e) => setRatingFilter(e.target.value)}>
             <option value="all">All Ratings</option>
             {RATINGS.map((rt) => (
@@ -273,6 +338,90 @@ export default function PerformancePanel({ showToast }) {
         </div>
       </div>
 
+      {isTeacher && !loading && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: "12px 14px",
+            borderRadius: 10,
+            border: pendingStudentsForTeacher.length ? "1px solid #fde68a" : "1px solid #bbf7d0",
+            background: pendingStudentsForTeacher.length ? "#fffbeb" : "#f0fdf4"
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ fontSize: 13.5, fontWeight: 600, color: pendingStudentsForTeacher.length ? "#92400e" : "#166534" }}>
+              Monthly Target ({monthLabel} · Due before {deadlineLabel}):{" "}
+              {pendingStudentsForTeacher.length
+                ? `${pendingStudentsForTeacher.length} student(s) in ${selectedYear} still pending (${form.subject})`
+                : `All students in ${selectedYear} rated for ${monthLabel}!`}
+            </div>
+            <span className="badge badge-sage">
+              {daysLeft >= 0 ? `${daysLeft} day(s) left in month` : "Month ended"}
+            </span>
+          </div>
+          {pendingStudentsForTeacher.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+              {pendingStudentsForTeacher.map((st) => (
+                <button
+                  key={st.studentId}
+                  type="button"
+                  className="btn-soft"
+                  style={{ padding: "5px 10px", fontSize: 12 }}
+                  onClick={() => {
+                    setForm((p) => ({ ...p, targetId: st.studentId }));
+                    setModalOpen(true);
+                  }}
+                >
+                  + Rate {st.name} ({st.studentId})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isCoordinator && typeTab === "teacher" && !loading && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: "12px 14px",
+            borderRadius: 10,
+            border: pendingTeachersForCoordinator.length ? "1px solid #fde68a" : "1px solid #bbf7d0",
+            background: pendingTeachersForCoordinator.length ? "#fffbeb" : "#f0fdf4"
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ fontSize: 13.5, fontWeight: 600, color: pendingTeachersForCoordinator.length ? "#92400e" : "#166534" }}>
+              Monthly Teacher Performance ({monthLabel} · Due before {deadlineLabel}):{" "}
+              {pendingTeachersForCoordinator.length
+                ? `${pendingTeachersForCoordinator.length} teacher(s) pending submission to Admin`
+                : `All teachers rated for ${monthLabel}!`}
+            </div>
+            <span className="badge badge-sage">
+              {daysLeft >= 0 ? `${daysLeft} day(s) left in month` : "Month ended"}
+            </span>
+          </div>
+          {pendingTeachersForCoordinator.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+              {pendingTeachersForCoordinator.map((t) => (
+                <button
+                  key={t.campusId}
+                  type="button"
+                  className="btn-soft"
+                  style={{ padding: "5px 10px", fontSize: 12 }}
+                  onClick={() => {
+                    setForm((p) => ({ ...p, targetId: t.campusId, subject: t.subjects?.[0] || "" }));
+                    setModalOpen(true);
+                  }}
+                >
+                  + Rate {t.name} ({t.campusId})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {isSupervisor && typeTab === "student" && !loading && (
         <div
           style={{
@@ -286,8 +435,8 @@ export default function PerformancePanel({ showToast }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div style={{ fontSize: 13.5, fontWeight: 600, color: missingStudentPerfTeachers.length ? "#991b1b" : "#166534" }}>
               {missingStudentPerfTeachers.length
-                ? `${missingStudentPerfTeachers.length} teacher(s) have not sent ${yearFilter === "all" ? "" : `${yearFilter} `}Student Performance${selectedSubject ? ` (${selectedSubject.name})` : ""}`
-                : `All assigned teachers have sent ${yearFilter === "all" ? "" : `${yearFilter} `}Student Performance${selectedSubject ? ` (${selectedSubject.name})` : ""}`}
+                ? `${missingStudentPerfTeachers.length} teacher(s) have not sent ${yearFilter === "all" ? "" : `${yearFilter} `}Student Performance for ${monthLabel} (Due ${deadlineLabel})`
+                : `All assigned teachers have sent ${yearFilter === "all" ? "" : `${yearFilter} `}Student Performance for ${monthLabel}`}
             </div>
             {missingStudentPerfTeachers.length > 0 && (
               <button
@@ -346,7 +495,7 @@ export default function PerformancePanel({ showToast }) {
               : `${yearFilter} - BCA`
           }
           getBadgeText={(sub) => {
-            const count = reviews.filter((r) => {
+            const count = monthReviews.filter((r) => {
               if (r.reviewType !== typeTab) return false;
               if (typeTab === "student" && yearFilter !== "all" && r.year !== yearFilter) return false;
               return typeTab === "student"
@@ -356,7 +505,7 @@ export default function PerformancePanel({ showToast }) {
             return `${count} report${count === 1 ? "" : "s"}`;
           }}
           getBadgeTone={(sub) => {
-            const count = reviews.filter((r) => {
+            const count = monthReviews.filter((r) => {
               if (r.reviewType !== typeTab) return false;
               if (typeTab === "student" && yearFilter !== "all" && r.year !== yearFilter) return false;
               return typeTab === "student"
@@ -383,7 +532,7 @@ export default function PerformancePanel({ showToast }) {
                 <p><strong>Reason:</strong> {r.reason}</p>
                 <div className="item-card-meta">
                   <span>By {r.reviewerName} ({r.reviewerRole})</span>
-                  <span>{r.createdAt ? r.createdAt.slice(0, 10) : ""}</span>
+                  <span>{getReviewMonth(r)} · {r.createdAt ? r.createdAt.slice(0, 10) : ""}</span>
                 </div>
                 {(isTeacher || (isCoordinator && r.reviewType === "teacher")) && (
                   <div className="event-actions">

@@ -11,7 +11,8 @@ const performanceReviewSchema = new mongoose.Schema(
     reason: { type: String, required: true, trim: true },
     reviewerId: { type: String, required: true },
     reviewerName: { type: String, required: true },
-    reviewerRole: { type: String, enum: ["teacher", "coordinator"], required: true }
+    reviewerRole: { type: String, enum: ["teacher", "coordinator"], required: true },
+    month: { type: String, default: () => new Date().toISOString().slice(0, 7) }
   },
   { timestamps: true }
 );
