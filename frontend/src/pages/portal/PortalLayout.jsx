@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Award,
   BadgeCheck,
+  BarChart3,
   Bell,
   BookOpen,
   BookText,
@@ -59,6 +60,8 @@ import CalendarPanel from "./CalendarPanel";
 import MeetingsPanel from "./MeetingsPanel";
 import StudentAiPanel from "./StudentAiPanel";
 import TeacherAiPanel from "./TeacherAiPanel";
+import StudentAnalyticsPanel from "./StudentAnalyticsPanel";
+import TeacherAnalyticsPanel from "./TeacherAnalyticsPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -74,6 +77,8 @@ const NAV_ITEMS = [
   { id: "live-classes", label: "Live Classes", category: "Academics", icon: Video, roles: ["teacher", "student"] },
   { id: "doubts", label: "Ask a Doubt", category: "Engagement", icon: HelpCircle, roles: ["student", "teacher"] },
   { id: "performance", label: "Performance", category: "Academics", icon: TrendingUp, roles: ["teacher", "coordinator", "admin"] },
+  { id: "my-performance", label: "My Performance", category: "Academics", icon: BarChart3, roles: ["student"] },
+  { id: "performance-analytics", label: "Performance Analytics", category: "Academics", icon: BarChart3, roles: ["teacher"] },
   { id: "assignments", label: "Assignments", category: "Academics", icon: FilePenLine, roles: ["admin", "teacher", "student"] },
   { id: "materials", label: "Study Materials", category: "Academics", icon: BookOpen, roles: ["teacher", "student"] },
   { id: "quizzes", label: "Quizzes & Tests", category: "Academics", icon: Timer, roles: ["teacher", "student"] },
@@ -796,6 +801,8 @@ export default function PortalLayout() {
               {currentTab === "live-classes" && <LiveClassesPanel showToast={showToast} />}
               {currentTab === "doubts" && <DoubtsPanel showToast={showToast} />}
               {currentTab === "performance" && <PerformancePanel showToast={showToast} />}
+              {currentTab === "my-performance" && <StudentAnalyticsPanel showToast={showToast} />}
+              {currentTab === "performance-analytics" && <TeacherAnalyticsPanel showToast={showToast} />}
               {currentTab === "assignments" && <AssignmentsPanel showToast={showToast} />}
               {currentTab === "materials" && <MaterialsPanel showToast={showToast} />}
               {currentTab === "quizzes" && <QuizzesPanel showToast={showToast} />}

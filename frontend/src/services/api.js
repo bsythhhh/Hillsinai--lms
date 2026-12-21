@@ -240,7 +240,14 @@ export const api = {
   createTeacherAiChat: (payload) => apiClient.post("/ai/teacher/chats", payload).then((r) => r.data),
   getTeacherAiChat: (id) => apiClient.get(`/ai/teacher/chats/${id}`).then((r) => r.data),
   deleteTeacherAiChat: (id) => apiClient.delete(`/ai/teacher/chats/${id}`).then((r) => r.data),
-  sendTeacherAiMessage: (payload) => apiClient.post("/ai/teacher/chat", payload).then((r) => r.data)
+  sendTeacherAiMessage: (payload) => apiClient.post("/ai/teacher/chat", payload).then((r) => r.data),
+
+  // Smart Student & Teacher Performance Analytics
+  getStudentAnalytics: () => apiClient.get("/analytics/student/me").then((r) => r.data),
+  getStudentAiInsights: () => apiClient.post("/analytics/student/ai-insights").then((r) => r.data),
+  getTeacherAnalytics: (params) => apiClient.get("/analytics/teacher/overview", { params }).then((r) => r.data),
+  getTeacherStudentAnalytics: (studentId) => apiClient.get(`/analytics/teacher/student/${studentId}`).then((r) => r.data),
+  getTeacherAiInsights: (payload) => apiClient.post("/analytics/teacher/ai-insights", payload).then((r) => r.data)
 };
 
 export default apiClient;

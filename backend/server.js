@@ -22,6 +22,7 @@ const feedbackRoutes = require("./routes/feedbackRoutes");
 const holidayRoutes = require("./routes/holidayRoutes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const aiRoutes = require("./routes/aiRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 
 const app = express();
 
@@ -88,6 +89,7 @@ app.use("/api", feedbackRoutes);
 app.use("/api", holidayRoutes);
 app.use("/api", meetingRoutes);
 app.use("/api", aiRoutes);
+app.use("/api", analyticsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
