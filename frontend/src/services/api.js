@@ -228,7 +228,19 @@ export const api = {
   uploadGalleryPhoto: (formData, onUploadProgress) =>
     apiClient.post("/gallery", formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data),
   deleteGalleryPhoto: (id) => apiClient.delete(`/gallery/${id}`).then((r) => r.data),
-  submitContact: (payload) => apiClient.post("/contact", payload).then((r) => r.data)
+  submitContact: (payload) => apiClient.post("/contact", payload).then((r) => r.data),
+
+  // AI Study & Teaching Assistants
+  getStudentAiChats: () => apiClient.get("/ai/student/chats").then((r) => r.data),
+  createStudentAiChat: (payload) => apiClient.post("/ai/student/chats", payload).then((r) => r.data),
+  getStudentAiChat: (id) => apiClient.get(`/ai/student/chats/${id}`).then((r) => r.data),
+  deleteStudentAiChat: (id) => apiClient.delete(`/ai/student/chats/${id}`).then((r) => r.data),
+  sendStudentAiMessage: (payload) => apiClient.post("/ai/student/chat", payload).then((r) => r.data),
+  getTeacherAiChats: () => apiClient.get("/ai/teacher/chats").then((r) => r.data),
+  createTeacherAiChat: (payload) => apiClient.post("/ai/teacher/chats", payload).then((r) => r.data),
+  getTeacherAiChat: (id) => apiClient.get(`/ai/teacher/chats/${id}`).then((r) => r.data),
+  deleteTeacherAiChat: (id) => apiClient.delete(`/ai/teacher/chats/${id}`).then((r) => r.data),
+  sendTeacherAiMessage: (payload) => apiClient.post("/ai/teacher/chat", payload).then((r) => r.data)
 };
 
 export default apiClient;

@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   BookText,
+  Bot,
   Calendar,
   CalendarCheck2,
   CalendarDays,
@@ -56,6 +57,8 @@ import StudentSubjectsPanel from "./StudentSubjectsPanel";
 import SubstitutionsPanel from "./SubstitutionsPanel";
 import CalendarPanel from "./CalendarPanel";
 import MeetingsPanel from "./MeetingsPanel";
+import StudentAiPanel from "./StudentAiPanel";
+import TeacherAiPanel from "./TeacherAiPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -79,6 +82,8 @@ const NAV_ITEMS = [
   { id: "events", label: "Events & Notices", category: "Engagement", icon: Megaphone, roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
   { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },
   { id: "teaching-log", label: "Daily Teaching Log", category: "Operations", icon: BookText, roles: ["admin", "coordinator", "teacher"] },
+  { id: "ai-study", label: "AI Study Assistant", category: "Academics", icon: Bot, roles: ["student"] },
+  { id: "ai-teaching", label: "AI Teaching Assistant", category: "Academics", icon: Bot, roles: ["teacher"] },
   { id: "teacher-profile", label: "My Teacher Profile", category: "Core", icon: BadgeCheck, roles: ["teacher"] }
 ];
 
@@ -799,6 +804,8 @@ export default function PortalLayout() {
               {currentTab === "events" && <EventsPanel showToast={showToast} />}
               {currentTab === "gallery" && <GalleryPanel showToast={showToast} />}
               {currentTab === "teaching-log" && <TeachingLogsPanel showToast={showToast} />}
+              {currentTab === "ai-study" && <StudentAiPanel showToast={showToast} />}
+              {currentTab === "ai-teaching" && <TeacherAiPanel showToast={showToast} />}
               {currentTab === "teacher-profile" && <TeacherProfilePanel showToast={showToast} />}
             </PanelErrorBoundary>
           </section>
