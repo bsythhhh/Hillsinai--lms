@@ -1598,6 +1598,7 @@ a {
         top: 0;
         bottom: 0;
         left: 0;
+        z-index: 1300;
         height: 100dvh;
         max-height: 100dvh;
         padding: calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
@@ -1621,7 +1622,7 @@ a {
         position: fixed;
         inset: 0;
         background: rgba(0, 0, 0, 0.45);
-        z-index: 35;
+        z-index: 1250;
     }
 }
 

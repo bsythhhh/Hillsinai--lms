@@ -502,7 +502,7 @@ export default function PortalLayout() {
           <div className="topbar-left">
             <div>
               <h1>{currentTabItem?.label || "Dashboard Overview"}</h1>
-              <p>Markaz Knowledge City · Academic Year 2026–27</p>
+              <p>{user?.name ? `${user.name} · ` : ""}{user?.years?.[0] || "Markaz Knowledge City"}</p>
             </div>
           </div>
           <div className="topbar-right">
