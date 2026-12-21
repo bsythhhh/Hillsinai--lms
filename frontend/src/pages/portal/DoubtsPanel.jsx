@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { HelpCircle } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
 import { BCA_SUBJECTS } from "../../utils/teacherScope";
 
@@ -161,7 +163,7 @@ export default function DoubtsPanel({ showToast, subjectFilter }) {
               </article>
             ))
           ) : (
-            <p>No doubts found.</p>
+            <EmptyState icon={HelpCircle} title="No doubts found" description="Questions asked by students and faculty replies will appear here." />
           )}
         </div>
       )}

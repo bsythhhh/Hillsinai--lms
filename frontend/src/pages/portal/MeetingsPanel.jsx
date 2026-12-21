@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { Handshake } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 
 function getLocalToday() {
   const now = new Date();
@@ -164,7 +166,7 @@ export default function MeetingsPanel({ showToast }) {
           ))}
         </div>
       ) : (
-        <p>No meetings scheduled.</p>
+        <EmptyState icon={Handshake} title="No meetings scheduled" description="Published campus and department meetings will appear here." />
       )}
 
       <Modal open={modalOpen} title="Publish Meeting (Notifies Student & Teacher Portals)" onClose={() => setModalOpen(false)}>

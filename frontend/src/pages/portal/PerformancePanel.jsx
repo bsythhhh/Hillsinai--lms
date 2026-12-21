@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { TrendingUp } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 import SubjectCardGrid from "../../components/SubjectCardGrid";
 import { matchesCatalogSubject } from "../../utils/subjectsCatalog";
 import { ALL_YEARS, getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
@@ -544,7 +546,7 @@ export default function PerformancePanel({ showToast }) {
               </article>
             ))
           ) : (
-            <p>No performance reports found.</p>
+            <EmptyState icon={TrendingUp} title="No performance reports found" description="Monthly student and faculty performance evaluations will appear here." />
           )}
         </div>
       )}

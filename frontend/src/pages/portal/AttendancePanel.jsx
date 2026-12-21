@@ -3,6 +3,7 @@ import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import KpiCard from "../../components/KpiCard";
 import Modal from "../../components/Modal";
+import AttendanceGraph from "../../components/AttendanceGraph";
 import { canTeacherAccessSubject, getTeacherYears } from "../../utils/teacherScope";
 import { TIMETABLE_BY_YEAR, getSlotsForDate } from "../../utils/timetable";
 import { getCalendarDayInfo } from "../../utils/academicCalendar";
@@ -220,6 +221,12 @@ export default function AttendancePanel({ showToast }) {
             </div>
           </div>
         </div>
+
+        <AttendanceGraph
+          records={studentSummary.records || []}
+          title="Attendance Trend Graph"
+          subtitle="Daily hourly attendance percentage"
+        />
 
         <div className="card-box">
           <h3 style={{ marginBottom: 12 }}>Subject-Wise Attendance</h3>

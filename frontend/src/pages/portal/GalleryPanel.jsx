@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, resolveMediaUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { Images } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 
 export default function GalleryPanel({ showToast }) {
   const { user } = useAuth();
@@ -123,7 +125,11 @@ export default function GalleryPanel({ showToast }) {
           ))}
         </div>
       ) : (
-        <p>No custom gallery photos uploaded yet. Click &ldquo;+ Upload Gallery Photo&rdquo; to add photos to the Campus in Orbit gallery.</p>
+        <EmptyState
+          icon={Images}
+          title="No custom gallery photos yet"
+          description={canManage ? 'Click "+ Upload Gallery Photo" to add photos to the Campus in Orbit gallery.' : "Uploaded campus photos will appear here."}
+        />
       )}
 
       <Modal open={modalOpen} title="Upload Photo to Campus Gallery" onClose={() => setModalOpen(false)}>

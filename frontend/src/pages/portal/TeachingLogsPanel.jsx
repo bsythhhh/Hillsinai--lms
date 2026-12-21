@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { BookText } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 import SubjectCardGrid from "../../components/SubjectCardGrid";
 import { matchesCatalogSubject } from "../../utils/subjectsCatalog";
 import { ALL_YEARS, getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
@@ -327,7 +329,7 @@ export default function TeachingLogsPanel({ showToast }) {
               </article>
             ))
           ) : (
-            <p>No daily teaching logs found.</p>
+            <EmptyState icon={BookText} title="No daily teaching logs found" description="Submitted faculty teaching logs will appear here." />
           )}
         </div>
       )}

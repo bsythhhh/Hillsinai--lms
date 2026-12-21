@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { ClipboardCheck, FilePenLine, GraduationCap, Megaphone, Users } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import KpiCard from "../../components/KpiCard";
+import EmptyState from "../../components/EmptyState";
 
 export default function OverviewPanel({ onNavigateTab, showToast }) {
   const { user } = useAuth();
@@ -48,16 +50,16 @@ export default function OverviewPanel({ onNavigateTab, showToast }) {
       <div className="kpi-grid">
         {!isStudent && (
           <>
-            <KpiCard label="Total Students" value={k.totalStudents ?? 0} subtext="Work Integrated BCA" icon="fa-user-graduate" />
-            <KpiCard label="Faculty / Teachers" value={k.totalTeachers ?? 0} subtext={`${k.presentTeachers ?? 0} Present Today`} icon="fa-chalkboard-user" />
-            <KpiCard label="Today's Attendance" value={`${k.attendancePct ?? 0}%`} subtext="Hourly Timetable" icon="fa-clipboard-check" />
+            <KpiCard label="Total Students" value={k.totalStudents ?? 0} subtext="Work Integrated BCA" iconComponent={GraduationCap} />
+            <KpiCard label="Faculty / Teachers" value={k.totalTeachers ?? 0} subtext={`${k.presentTeachers ?? 0} Present Today`} iconComponent={Users} />
+            <KpiCard label="Today's Attendance" value={`${k.attendancePct ?? 0}%`} subtext="Hourly Timetable" iconComponent={ClipboardCheck} />
           </>
         )}
         <KpiCard
           label={isStudent ? `Active Assignments (${studentYear})` : "Active Assignments"}
           value={k.activeAssignments ?? 0}
           subtext={isStudent ? `${user?.name || "Student"} · ${studentYear}` : `${k.pendingFeesCount ?? 0} Pending Fees`}
-          icon="fa-file-pen"
+          iconComponent={FilePenLine}
         />
       </div>
 
@@ -68,12 +70,16 @@ export default function OverviewPanel({ onNavigateTab, showToast }) {
             <button type="button" className="btn-soft" onClick={() => onNavigateTab("events")}>View All</button>
           </div>
           <div className="compact-list">
-            {(data?.recentEvents || []).map((ev) => (
-              <div key={ev._id} className="compact-item">
-                <div><strong>{ev.title}</strong><span>{ev.type} · {ev.date} · {ev.venue}</span></div>
-                <span className="badge badge-sage">{ev.type}</span>
-              </div>
-            ))}
+            {(data?.recentEvents || []).length ? (
+              (data?.recentEvents || []).map((ev) => (
+                <div key={ev._id} className="compact-item">
+                  <div><strong>{ev.title}</strong><span>{ev.type} · {ev.date} · {ev.venue}</span></div>
+                  <span className="badge badge-sage">{ev.type}</span>
+                </div>
+              ))
+            ) : (
+              <EmptyState icon={Megaphone} title="No recent events or circulars" description="Campus announcements will appear here once published." />
+            )}
           </div>
         </div>
 
@@ -94,7 +100,7 @@ export default function OverviewPanel({ onNavigateTab, showToast }) {
                 </div>
               ))
             ) : (
-              <p style={{ fontSize: 13 }}>No assignments for {studentYear} yet.</p>
+              <EmptyState icon={FilePenLine} title={`No assignments for ${studentYear} yet`} description="New coursework tasks from your faculty will show up here." />
             )}
           </div>
         </div>

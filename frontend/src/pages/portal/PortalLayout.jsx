@@ -1,6 +1,36 @@
 import { Component, useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import {
+  Award,
+  BadgeCheck,
+  Bell,
+  BookOpen,
+  BookText,
+  Calendar,
+  CalendarCheck2,
+  CalendarDays,
+  ClipboardCheck,
+  FilePenLine,
+  Globe,
+  GraduationCap,
+  Handshake,
+  HelpCircle,
+  Images,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Repeat,
+  Timer,
+  TrendingUp,
+  Users,
+  Video,
+  Wallet,
+  X
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { api, getNotificationStreamUrl } from "../../services/api";
 import ToastContainer from "../../components/Toast";
@@ -29,28 +59,44 @@ import MeetingsPanel from "./MeetingsPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
-  { id: "overview", label: "Overview", icon: "fa-chart-pie", roles: ["admin", "teacher", "faculty", "student"] },
-  { id: "my-subjects", label: "My Subjects", icon: "fa-layer-group", roles: ["student"] },
-  { id: "students", label: "Students", icon: "fa-user-graduate", roles: ["admin", "coordinator", "sro"] },
-  { id: "staff", label: "Staff & Teachers", icon: "fa-chalkboard-user", roles: ["admin", "coordinator"] },
-  { id: "attendance", label: "Attendance", icon: "fa-clipboard-check", roles: ["admin", "teacher", "student"] },
-  { id: "timetable", label: "Timetable", icon: "fa-calendar-days", roles: ["admin", "coordinator", "sro", "teacher", "student"] },
-  { id: "calendar", label: "Academic Calendar", icon: "fa-calendar-check", roles: ["admin", "coordinator", "teacher", "student", "sro", "finance", "media", "faculty"] },
-  { id: "meetings", label: "Meetings", icon: "fa-handshake", roles: ["admin", "coordinator", "teacher", "student"] },
-  { id: "substitutions", label: "Substitute Periods", icon: "fa-repeat", roles: ["teacher", "coordinator", "admin"] },
-  { id: "live-classes", label: "Live Classes", icon: "fa-video", roles: ["teacher", "student"] },
-  { id: "doubts", label: "Ask a Doubt", icon: "fa-circle-question", roles: ["student", "teacher"] },
-  { id: "performance", label: "Performance", icon: "fa-star-half-stroke", roles: ["teacher", "coordinator", "admin"] },
-  { id: "assignments", label: "Assignments", icon: "fa-file-pen", roles: ["admin", "teacher", "student"] },
-  { id: "materials", label: "Study Materials", icon: "fa-book-open", roles: ["teacher", "student"] },
-  { id: "quizzes", label: "Quizzes & Tests", icon: "fa-stopwatch", roles: ["teacher", "student"] },
-  { id: "exams", label: "Exams & Results", icon: "fa-award", roles: ["admin", "teacher", "student"] },
-  { id: "fees", label: "Fee Management", icon: "fa-wallet", roles: ["admin", "finance", "faculty", "student"] },
-  { id: "events", label: "Events & Notices", icon: "fa-bullhorn", roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
-  { id: "gallery", label: "Campus Gallery", icon: "fa-images", roles: ["media", "admin", "coordinator"] },
-  { id: "teaching-log", label: "Daily Teaching Log", icon: "fa-book", roles: ["admin", "coordinator", "teacher"] },
-  { id: "teacher-profile", label: "My Teacher Profile", icon: "fa-id-badge", roles: ["teacher"] }
+  { id: "overview", label: "Overview", category: "Core", icon: LayoutDashboard, roles: ["admin", "teacher", "faculty", "student"] },
+  { id: "my-subjects", label: "My Subjects", category: "Core", icon: Layers, roles: ["student"] },
+  { id: "students", label: "Students", category: "Operations", icon: GraduationCap, roles: ["admin", "coordinator", "sro"] },
+  { id: "staff", label: "Staff & Teachers", category: "Operations", icon: Users, roles: ["admin", "coordinator"] },
+  { id: "attendance", label: "Attendance", category: "Academics", icon: ClipboardCheck, roles: ["admin", "teacher", "student"] },
+  { id: "timetable", label: "Timetable", category: "Academics", icon: CalendarDays, roles: ["admin", "coordinator", "sro", "teacher", "student"] },
+  { id: "calendar", label: "Academic Calendar", category: "Academics", icon: CalendarCheck2, roles: ["admin", "coordinator", "teacher", "student", "sro", "finance", "media", "faculty"] },
+  { id: "meetings", label: "Meetings", category: "Engagement", icon: Handshake, roles: ["admin", "coordinator", "teacher", "student"] },
+  { id: "substitutions", label: "Substitute Periods", category: "Operations", icon: Repeat, roles: ["teacher", "coordinator", "admin"] },
+  { id: "live-classes", label: "Live Classes", category: "Academics", icon: Video, roles: ["teacher", "student"] },
+  { id: "doubts", label: "Ask a Doubt", category: "Engagement", icon: HelpCircle, roles: ["student", "teacher"] },
+  { id: "performance", label: "Performance", category: "Academics", icon: TrendingUp, roles: ["teacher", "coordinator", "admin"] },
+  { id: "assignments", label: "Assignments", category: "Academics", icon: FilePenLine, roles: ["admin", "teacher", "student"] },
+  { id: "materials", label: "Study Materials", category: "Academics", icon: BookOpen, roles: ["teacher", "student"] },
+  { id: "quizzes", label: "Quizzes & Tests", category: "Academics", icon: Timer, roles: ["teacher", "student"] },
+  { id: "exams", label: "Exams & Results", category: "Academics", icon: Award, roles: ["admin", "teacher", "student"] },
+  { id: "fees", label: "Fee Management", category: "Operations", icon: Wallet, roles: ["admin", "finance", "faculty", "student"] },
+  { id: "events", label: "Events & Notices", category: "Engagement", icon: Megaphone, roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
+  { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },
+  { id: "teaching-log", label: "Daily Teaching Log", category: "Operations", icon: BookText, roles: ["admin", "coordinator", "teacher"] },
+  { id: "teacher-profile", label: "My Teacher Profile", category: "Core", icon: BadgeCheck, roles: ["teacher"] }
 ];
+
+const NAV_CATEGORIES = ["Core", "Academics", "Engagement", "Operations"];
+
+function getPortalLabel(role) {
+  switch (role) {
+    case "admin": return "Admin Portal";
+    case "coordinator": return "Coordinator Portal";
+    case "sro": return "SRO Portal";
+    case "finance":
+    case "faculty": return "Finance Portal";
+    case "media": return "HillsMedia Portal";
+    case "teacher": return "Faculty Portal";
+    case "student": return "Student Portal";
+    default: return "Campus Portal";
+  }
+}
 
 function getDefaultTab(role) {
   if (role === "finance") return "fees";
@@ -144,6 +190,14 @@ export default function PortalLayout() {
     return params?.get("tab") || getDefaultTab(user?.role);
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("hillsinai_sidebar_collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [toasts, setToasts] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -452,47 +506,90 @@ export default function PortalLayout() {
   const initials = (user?.name || "HS").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="dash-app">
+    <div className={`dash-app ${sidebarCollapsed ? "is-collapsed" : ""}`}>
       <div className={`sidebar-backdrop ${sidebarOpen ? "is-open" : ""}`} onClick={() => setSidebarOpen(false)} />
 
-      <aside className={`sidebar ${sidebarOpen ? "is-open" : ""}`} aria-label="Dashboard Navigation">
+      <aside className={`sidebar ${sidebarOpen ? "is-open" : ""} ${sidebarCollapsed ? "is-collapsed" : ""}`} aria-label="Dashboard Navigation">
         <div className="sidebar-brand">
           <img src="/images/logo.png" alt="Hillsinai logo" />
-          <div><h2>HILLSINAI</h2><span>Smart Campus</span></div>
+          <div className="sidebar-brand-text">
+            <h2>HILLSINAI</h2>
+            <span>{getPortalLabel(user?.role)}</span>
+          </div>
+          <button
+            type="button"
+            className="icon-btn desktop-only sidebar-collapse-btn"
+            onClick={() => {
+              setSidebarCollapsed((p) => {
+                const next = !p;
+                try { localStorage.setItem("hillsinai_sidebar_collapsed", next ? "1" : "0"); } catch {}
+                return next;
+              });
+            }}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
           <button type="button" className="icon-btn mobile-only" onClick={() => setSidebarOpen(false)} aria-label="Close menu">
-            <i className="fa-solid fa-xmark" />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="sidebar-user">
+        <button
+          type="button"
+          className="sidebar-user sidebar-user-btn"
+          onClick={() => {
+            setProfileOpen(true);
+            api.getMyDevices().then((r) => setDeviceCount(r?.count || 0)).catch(() => {});
+          }}
+          title={`View Profile · ${user?.name || ""}`}
+        >
           <div className="user-avatar">{initials}</div>
           <div className="user-meta">
             <strong>{user?.name}</strong>
             <span className="role-badge">{user?.role?.toUpperCase()}</span>
           </div>
-        </div>
+        </button>
 
         <nav className="sidebar-nav">
-          {visibleNav.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-item ${currentTab === item.id ? "is-active" : ""}`}
-              onClick={() => {
-                setActiveTab(item.id);
-                setSidebarOpen(false);
-              }}
-            >
-              <i className={`fa-solid ${item.icon}`} />
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {NAV_CATEGORIES.map((cat) => {
+            const catItems = visibleNav.filter((item) => item.category === cat);
+            if (!catItems.length) return null;
+            return (
+              <div key={cat} className="nav-group">
+                {!sidebarCollapsed && <div className="nav-group-label">{cat}</div>}
+                {catItems.map((item) => {
+                  const IconComp = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.label}
+                      className={`nav-item ${currentTab === item.id ? "is-active" : ""}`}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setSidebarOpen(false);
+                      }}
+                    >
+                      <IconComp size={18} strokeWidth={2} className="nav-item-icon" />
+                      <span className="nav-item-label">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="sidebar-footer">
-          <Link to="/" className="sidebar-action"><i className="fa-solid fa-globe" /><span>Campus Website</span></Link>
-          <button type="button" className="sidebar-action danger" onClick={handleLogout}>
-            <i className="fa-solid fa-right-from-bracket" /><span>Logout</span>
+          <Link to="/" className="sidebar-action" title="Campus Website">
+            <Globe size={17} />
+            <span>Campus Website</span>
+          </Link>
+          <button type="button" className="sidebar-action danger" onClick={handleLogout} title="Logout">
+            <LogOut size={17} />
+            <span>Logout</span>
           </button>
         </div>
       </aside>
@@ -500,16 +597,24 @@ export default function PortalLayout() {
       <div className="dash-main">
         <header className="dash-topbar">
           <div className="topbar-left">
-            <div>
+            <button
+              type="button"
+              className="icon-btn mobile-only topbar-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={20} />
+            </button>
+            <div className="topbar-title-wrap">
               <h1>{currentTabItem?.label || "Dashboard Overview"}</h1>
-              <p>{user?.name ? `${user.name} · ` : ""}{user?.years?.[0] || "Markaz Knowledge City"}</p>
+              <p>{user?.name ? `${user.name} · ` : ""}{getPortalLabel(user?.role)}</p>
             </div>
           </div>
           <div className="topbar-right">
             <div className="notif-wrap" style={{ position: "relative" }}>
               <button
                 type="button"
-                className="btn-soft"
+                className="btn-soft notif-trigger-btn"
                 onClick={() => {
                   const nextOpen = !notifOpen;
                   setNotifOpen(nextOpen);
@@ -520,7 +625,7 @@ export default function PortalLayout() {
                 aria-label="Notifications"
                 style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                <i className="fa-solid fa-bell" />
+                <Bell size={16} />
                 {unreadCount > 0 && (
                   <span
                     style={{
@@ -664,7 +769,7 @@ export default function PortalLayout() {
               )}
             </div>
             <div className="date-pill">
-              <i className="fa-regular fa-calendar" />
+              <Calendar size={14} />
               <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
             </div>
             <Link to="/updates" className="btn-soft">Official Updates</Link>
@@ -815,20 +920,43 @@ export default function PortalLayout() {
         </form>
       </Modal>
 
+      <Modal open={profileOpen} title="My Profile & Campus Account" onClose={() => setProfileOpen(false)}>
+        <div className="profile-modal-body">
+          <div className="profile-modal-head">
+            <div className="profile-modal-avatar">{initials}</div>
+            <div>
+              <h3>{user?.name}</h3>
+              <p>{getPortalLabel(user?.role)} · {user?.campusId || user?.studentId || "Campus Member"}</p>
+            </div>
+          </div>
+          <div className="profile-modal-grid">
+            <div className="profile-detail-item"><span>Role</span><strong>{user?.role?.toUpperCase()}</strong></div>
+            <div className="profile-detail-item"><span>Campus ID</span><strong>{user?.campusId || user?.studentId || "—"}</strong></div>
+            {user?.email && <div className="profile-detail-item"><span>Email</span><strong>{user.email}</strong></div>}
+            {Array.isArray(user?.years) && user.years.length > 0 && (
+              <div className="profile-detail-item"><span>Academic Year(s)</span><strong>{user.years.join(", ")}</strong></div>
+            )}
+            {Array.isArray(user?.subjects) && user.subjects.length > 0 && (
+              <div className="profile-detail-item"><span>Subjects</span><strong>{user.subjects.join(", ")}</strong></div>
+            )}
+            <div className="profile-detail-item"><span>Push Devices</span><strong>{deviceCount || (pushActive ? 1 : 0)} Active</strong></div>
+          </div>
+          {user?.role === "teacher" && (
+            <button
+              type="button"
+              className="btn-primary btn-full"
+              onClick={() => {
+                setProfileOpen(false);
+                setActiveTab("teacher-profile");
+              }}
+            >
+              Open Full Teacher Profile &amp; Attendance Graph
+            </button>
+          )}
+        </div>
+      </Modal>
+
       <ToastContainer toasts={toasts} />
-      {!sidebarOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <button
-            type="button"
-            className="icon-btn mobile-only mobile-floating-menu-btn"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-          >
-            <i className="fa-solid fa-bars" />
-          </button>,
-          document.body
-        )}
     </div>
   );
 }

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { Timer } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
 import { getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
 
@@ -488,7 +490,9 @@ export default function QuizzesPanel({ showToast, subjectFilter }) {
         ))}
       </div>
 
-      {loading ? <p>Loading quizzes...</p> : error ? <p style={{ color: "#991b1b" }}>{error}</p> : !activeTabQuizzes.length ? <p>No quizzes available in {quizTab}.</p> : (
+      {loading ? <p>Loading quizzes...</p> : error ? <p style={{ color: "#991b1b" }}>{error}</p> : !activeTabQuizzes.length ? (
+        <EmptyState icon={Timer} title={`No ${quizTab} quizzes`} description="Quizzes scheduled for this section will appear here automatically." />
+      ) : (
         <div className="cards-grid">
           {activeTabQuizzes.map((q) => {
             const sub = q.myAttempt;

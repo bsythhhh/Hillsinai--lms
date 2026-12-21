@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { Video } from "lucide-react";
 import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 import StudentSubjectPicker from "../../components/StudentSubjectPicker";
 import { getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
 
@@ -155,7 +157,7 @@ export default function LiveClassesPanel({ showToast, subjectFilter }) {
               </article>
             ))
           ) : (
-            <p>No live classes scheduled yet.</p>
+            <EmptyState icon={Video} title="No live classes scheduled yet" description="Scheduled Google Meet sessions will appear here." />
           )}
         </div>
       )}
