@@ -3417,3 +3417,106 @@ body {
         padding: 10px 12px;
     }
 }
+
+/* ==================== FLASHCARD MANAGEMENT & 3D FLIP PREVIEW ==================== */
+.fc-editor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 40dvh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.fc-editor-card {
+    background: #f6f8f4;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fc-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+}
+
+.fc-flip-scene {
+    width: 100%;
+    min-height: 220px;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.fc-flip-card {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    transform-style: preserve-3d;
+    transition: transform 0.52s var(--ease-spring);
+}
+
+.fc-flip-card.is-flipped {
+    transform: rotateY(180deg);
+}
+
+.fc-flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    overflow-y: auto;
+}
+
+.fc-flip-front {
+    background: linear-gradient(145deg, #ffffff 0%, #f4f8f1 100%);
+    color: var(--forest-deep);
+}
+
+.fc-flip-front h4 {
+    font-size: 16.5px;
+    line-height: 1.45;
+}
+
+.fc-flip-front small,
+.fc-flip-back small {
+    font-size: 11.5px;
+    opacity: 0.72;
+}
+
+.fc-flip-back {
+    background: linear-gradient(145deg, #1b261d 0%, #344535 100%);
+    color: var(--white);
+    transform: rotateY(180deg);
+}
+
+.fc-flip-back p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: #f6f8f4;
+}
+
+.fc-preview-nav {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--forest);
+}

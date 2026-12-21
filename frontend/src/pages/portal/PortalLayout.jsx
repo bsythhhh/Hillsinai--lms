@@ -62,6 +62,7 @@ import StudentAiPanel from "./StudentAiPanel";
 import TeacherAiPanel from "./TeacherAiPanel";
 import StudentAnalyticsPanel from "./StudentAnalyticsPanel";
 import TeacherAnalyticsPanel from "./TeacherAnalyticsPanel";
+import TeacherFlashcardsPanel from "./TeacherFlashcardsPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -81,6 +82,7 @@ const NAV_ITEMS = [
   { id: "performance-analytics", label: "Performance Analytics", category: "Academics", icon: BarChart3, roles: ["teacher"] },
   { id: "assignments", label: "Assignments", category: "Academics", icon: FilePenLine, roles: ["admin", "teacher", "student"] },
   { id: "materials", label: "Study Materials", category: "Academics", icon: BookOpen, roles: ["teacher", "student"] },
+  { id: "flashcards", label: "Flashcard Management", category: "Academics", icon: Layers, roles: ["teacher"] },
   { id: "quizzes", label: "Quizzes & Tests", category: "Academics", icon: Timer, roles: ["teacher", "student"] },
   { id: "exams", label: "Exams & Results", category: "Academics", icon: Award, roles: ["admin", "teacher", "student"] },
   { id: "fees", label: "Fee Management", category: "Operations", icon: Wallet, roles: ["admin", "finance", "faculty", "student"] },
@@ -805,6 +807,7 @@ export default function PortalLayout() {
               {currentTab === "performance-analytics" && <TeacherAnalyticsPanel showToast={showToast} />}
               {currentTab === "assignments" && <AssignmentsPanel showToast={showToast} />}
               {currentTab === "materials" && <MaterialsPanel showToast={showToast} />}
+              {currentTab === "flashcards" && <TeacherFlashcardsPanel showToast={showToast} />}
               {currentTab === "quizzes" && <QuizzesPanel showToast={showToast} />}
               {currentTab === "exams" && <ExamsPanel showToast={showToast} />}
               {currentTab === "fees" && <FeesPanel showToast={showToast} />}

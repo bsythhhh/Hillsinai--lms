@@ -247,7 +247,15 @@ export const api = {
   getStudentAiInsights: () => apiClient.post("/analytics/student/ai-insights").then((r) => r.data),
   getTeacherAnalytics: (params) => apiClient.get("/analytics/teacher/overview", { params }).then((r) => r.data),
   getTeacherStudentAnalytics: (studentId) => apiClient.get(`/analytics/teacher/student/${studentId}`).then((r) => r.data),
-  getTeacherAiInsights: (payload) => apiClient.post("/analytics/teacher/ai-insights", payload).then((r) => r.data)
+  getTeacherAiInsights: (payload) => apiClient.post("/analytics/teacher/ai-insights", payload).then((r) => r.data),
+
+  // Teacher Flashcard Management & AI Flashcard Generator
+  getTeacherFlashcardDecks: (params) => apiClient.get("/flashcards/teacher/decks", { params }).then((r) => r.data),
+  createTeacherFlashcardDeck: (payload) => apiClient.post("/flashcards/teacher/decks", payload).then((r) => r.data),
+  updateTeacherFlashcardDeck: (id, payload) => apiClient.put(`/flashcards/teacher/decks/${id}`, payload).then((r) => r.data),
+  togglePublishFlashcardDeck: (id, status) => apiClient.patch(`/flashcards/teacher/decks/${id}/publish`, { status }).then((r) => r.data),
+  deleteTeacherFlashcardDeck: (id) => apiClient.delete(`/flashcards/teacher/decks/${id}`).then((r) => r.data),
+  generateAiFlashcards: (payload) => apiClient.post("/flashcards/teacher/ai-generate", payload, { timeout: 60000 }).then((r) => r.data)
 };
 
 export default apiClient;

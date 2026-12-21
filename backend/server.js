@@ -23,6 +23,7 @@ const holidayRoutes = require("./routes/holidayRoutes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const flashcardRoutes = require("./routes/flashcardRoutes");
 
 const app = express();
 
@@ -90,6 +91,7 @@ app.use("/api", holidayRoutes);
 app.use("/api", meetingRoutes);
 app.use("/api", aiRoutes);
 app.use("/api", analyticsRoutes);
+app.use("/api", flashcardRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
