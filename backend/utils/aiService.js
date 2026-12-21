@@ -18,7 +18,7 @@ const TEACHER_SYSTEM_PROMPT = [
 
 async function callGemini({ systemPrompt, history, userPrompt }) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const contents = [
@@ -41,7 +41,9 @@ async function callGemini({ systemPrompt, history, userPrompt }) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message || `Gemini API error (${res.status})`);
+    const err = new Error(data?.error?.message || `Gemini API error (${res.status})`);
+    err.statusCode = res.status >= 400 && res.status < 500 ? 502 : 503;
+    throw err;
   }
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
   if (!text) throw new Error("Empty response from Gemini AI");
