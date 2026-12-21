@@ -41,9 +41,57 @@ function getVapidPublicKey() {
   return vapidKeys.publicKey;
 }
 
+const recentPushCache = new Map();
+const DEDUP_WINDOW_MS = 15000;
+
+function isDuplicatePush(key) {
+  const now = Date.now();
+  for (const [k, ts] of recentPushCache.entries()) {
+    if (now - ts > DEDUP_WINDOW_MS) recentPushCache.delete(k);
+  }
+  const prev = recentPushCache.get(key);
+  if (prev && now - prev < DEDUP_WINDOW_MS) return true;
+  recentPushCache.set(key, now);
+  return false;
+}
+
+async function deliverToSubscriptions(subs, payloadObj) {
+  const payload = JSON.stringify({
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    vibrate: [200, 100, 200],
+    timestamp: Date.now(),
+    ...payloadObj
+  });
+  let delivered = 0;
+  let failed = 0;
+  let removed = 0;
+
+  await Promise.all(
+    subs.map(async (subDoc) => {
+      try {
+        await webpush.sendNotification(subDoc.subscription, payload);
+        delivered += 1;
+      } catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          removed += 1;
+          await PushSubscription.deleteOne({ _id: subDoc._id }).catch(() => {});
+        } else {
+          failed += 1;
+          console.warn("Web push send error:", err.statusCode || err.message);
+        }
+      }
+    })
+  );
+
+  return { delivered, failed, removed, totalSubscriptions: subs.length };
+}
+
 async function sendPushToTargets({
   title,
   message,
+  category = "update",
+  sourceId = "",
   targetRoles = ["student"],
   targetYear = "all",
   targetSubject = "",
@@ -52,9 +100,12 @@ async function sendPushToTargets({
   linkTab = "overview"
 }) {
   try {
+    const dedupKey = `${title}|${message}|${targetRoles.join(",")}|${targetYear}|${targetSubject}|${targetTeacherId}|${targetStudentId}`;
+    if (isDuplicatePush(dedupKey)) return { delivered: 0, failed: 0, removed: 0, deduplicated: true };
+
     const query = { role: { $in: targetRoles } };
     const subs = await PushSubscription.find(query);
-    if (!subs.length) return;
+    if (!subs.length) return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
 
     const matching = subs.filter((s) => {
       if (s.role === "teacher") {
@@ -72,28 +123,35 @@ async function sendPushToTargets({
       return true;
     });
 
-    const payload = JSON.stringify({
+    if (!matching.length) return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
+
+    const tag = `hs-${category || "update"}-${sourceId || linkTab || "general"}`;
+    return await deliverToSubscriptions(matching, {
       title,
       body: message,
-      icon: "/images/logo.png",
-      badge: "/images/logo.png",
-      url: `/portal?tab=${encodeURIComponent(linkTab || "overview")}`
+      tag,
+      requireInteraction: category === "announcement" || category === "holiday",
+      url: `/portal?tab=${encodeURIComponent(linkTab || "overview")}`,
+      linkTab: linkTab || "overview"
     });
-
-    await Promise.all(
-      matching.map(async (subDoc) => {
-        try {
-          await webpush.sendNotification(subDoc.subscription, payload);
-        } catch (err) {
-          if (err.statusCode === 404 || err.statusCode === 410) {
-            await PushSubscription.deleteOne({ _id: subDoc._id }).catch(() => {});
-          }
-        }
-      })
-    );
   } catch (err) {
     console.warn("Web push delivery skipped:", err.message);
+    return { delivered: 0, failed: 0, removed: 0, error: err.message };
   }
 }
 
-module.exports = { getVapidPublicKey, sendPushToTargets };
+async function sendPushToUser({ userId, title, message, linkTab = "overview" }) {
+  const subs = await PushSubscription.find({ userId });
+  if (!subs.length) {
+    return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
+  }
+  return deliverToSubscriptions(subs, {
+    title,
+    body: message,
+    tag: `hs-test-${userId}`,
+    url: `/portal?tab=${encodeURIComponent(linkTab || "overview")}`,
+    linkTab: linkTab || "overview"
+  });
+}
+
+module.exports = { getVapidPublicKey, sendPushToTargets, sendPushToUser };

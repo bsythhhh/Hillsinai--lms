@@ -6,13 +6,17 @@ const {
   vapidPublicKey,
   subscribePush,
   unsubscribePush,
-  sendTeacherAlert
+  sendTeacherAlert,
+  sendAnnouncement,
+  sendTestPush
 } = require("../controllers/notificationController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
 router.get("/notifications", protect, getNotifications);
+router.post("/notifications/announce", protect, authorize("admin", "coordinator", "teacher"), sendAnnouncement);
+router.post("/notifications/test-push", protect, sendTestPush);
 router.post("/notifications/alert-teacher", protect, authorize("coordinator", "admin"), sendTeacherAlert);
 router.get("/notifications/vapid-public-key", protect, vapidPublicKey);
 router.post("/notifications/subscribe", protect, subscribePush);

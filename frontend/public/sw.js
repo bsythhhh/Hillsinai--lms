@@ -79,7 +79,8 @@ self.addEventListener("push", (event) => {
     body: "You have a new campus notification.",
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
-    url: "/portal"
+    url: "/portal",
+    linkTab: "overview"
   };
 
   if (event.data) {
@@ -95,19 +96,38 @@ self.addEventListener("push", (event) => {
       body: data.body,
       icon: data.icon || "/icons/icon-192.png",
       badge: data.badge || "/icons/icon-192.png",
-      data: { url: data.url || "/portal" }
+      tag: data.tag || `hs-${data.linkTab || "general"}`,
+      renotify: Boolean(data.renotify),
+      requireInteraction: Boolean(data.requireInteraction),
+      vibrate: data.vibrate || [200, 100, 200],
+      timestamp: data.timestamp || Date.now(),
+      data: { url: data.url || "/portal", linkTab: data.linkTab || "overview" }
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/portal";
+  const payload = event.notification.data || {};
+  const targetUrl = payload.url || "/portal";
+  const linkTab = payload.linkTab || "overview";
+
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if ("focus" in client) {
-          client.navigate(targetUrl);
+          try {
+            const clientPath = new URL(client.url).pathname;
+            if (clientPath.startsWith("/portal")) {
+              client.postMessage({ type: "NAVIGATE_TAB", tab: linkTab, url: targetUrl });
+              return client.focus();
+            }
+            if ("navigate" in client) {
+              return client.navigate(targetUrl).then((c) => (c ? c.focus() : client.focus()));
+            }
+          } catch {
+            // fallback below
+          }
           return client.focus();
         }
       }

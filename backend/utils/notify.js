@@ -30,7 +30,7 @@ async function createNotification({
       linkTab,
       createdByName
     });
-    sendPushToTargets({ title, message, targetRoles, targetYear, targetSubject, targetTeacherId, targetStudentId, linkTab });
+    sendPushToTargets({ title, message, category, sourceId, targetRoles, targetYear, targetSubject, targetTeacherId, targetStudentId, linkTab });
     return doc;
   } catch (err) {
     console.warn("Notification create skipped:", err.message);

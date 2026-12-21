@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema(
     message: { type: String, required: true, trim: true },
     category: {
       type: String,
-      enum: ["update", "fee", "assignment", "live-class", "quiz", "exam", "material"],
+      enum: ["update", "announcement", "fee", "assignment", "live-class", "quiz", "exam", "material"],
       default: "update"
     },
     targetRoles: { type: [String], default: ["student", "teacher"] },

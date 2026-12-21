@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import ToastContainer from "../../components/Toast";
+import Modal from "../../components/Modal";
 import OverviewPanel from "./OverviewPanel";
 import StudentsPanel from "./StudentsPanel";
 import StaffPanel from "./StaffPanel";
@@ -123,6 +124,18 @@ export default function PortalLayout() {
   const [notifPermission, setNotifPermission] = useState(() =>
     typeof window !== "undefined" && "Notification" in window ? Notification.permission : "denied"
   );
+  const [pushActive, setPushActive] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [announceOpen, setAnnounceOpen] = useState(false);
+  const [announcing, setAnnouncing] = useState(false);
+  const [announceForm, setAnnounceForm] = useState({
+    title: "",
+    message: "",
+    audience: "students",
+    year: user?.role === "teacher" && user?.years?.[0] ? user.years[0] : "all",
+    subject: user?.role === "teacher" && user?.subjects?.[0] ? user.subjects[0] : "",
+    linkTab: "overview"
+  });
   const seenNotifIds = useRef(new Set());
   const firstNotifPoll = useRef(true);
 
@@ -162,9 +175,6 @@ export default function PortalLayout() {
           if (!seenNotifIds.current.has(n._id) && !n.isRead) {
             seenNotifIds.current.add(n._id);
             pushFloatingAlert(n);
-            if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-              new Notification(n.title, { body: n.message, icon: "/images/logo.png" });
-            }
           }
         });
       }
@@ -175,25 +185,64 @@ export default function PortalLayout() {
 
   const registerBackgroundPush = useCallback(async () => {
     try {
-      if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+      if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) return false;
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
-      if (Notification.permission !== "granted") return;
+      if (Notification.permission !== "granted") {
+        setPushActive(false);
+        return false;
+      }
+
+      const keyRes = await api.getVapidPublicKey();
+      if (!keyRes?.publicKey) return false;
+      const expectedKey = urlBase64ToUint8Array(keyRes.publicKey);
 
       let sub = await reg.pushManager.getSubscription();
+      if (sub && sub.options?.applicationServerKey) {
+        const currentKey = new Uint8Array(sub.options.applicationServerKey);
+        const mismatch =
+          currentKey.length !== expectedKey.length ||
+          currentKey.some((byte, idx) => byte !== expectedKey[idx]);
+        if (mismatch) {
+          await sub.unsubscribe().catch(() => {});
+          sub = null;
+        }
+      }
+
       if (!sub) {
-        const keyRes = await api.getVapidPublicKey();
-        if (!keyRes?.publicKey) return;
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey)
+          applicationServerKey: expectedKey
         });
       }
       await api.subscribePush(sub.toJSON());
+      setPushActive(true);
+      return true;
     } catch {
-      // ignore unsupported browser push
+      setPushActive(false);
+      return false;
     }
   }, []);
+
+  const disableBackgroundPush = async () => {
+    setPushBusy(true);
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (sub) {
+          await api.unsubscribePush(sub.endpoint).catch(() => {});
+          await sub.unsubscribe();
+        }
+      }
+      setPushActive(false);
+      showToast("Push notifications disabled on this device");
+    } catch (err) {
+      showToast(err?.message || "Could not disable push notifications", "error");
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     fetchNotifications();
@@ -204,14 +253,88 @@ export default function PortalLayout() {
     return () => clearInterval(timer);
   }, [fetchNotifications, registerBackgroundPush]);
 
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return undefined;
+    const onSwMessage = (event) => {
+      if (event.data?.type === "NAVIGATE_TAB" && event.data?.tab) {
+        setActiveTab(event.data.tab);
+        setNotifOpen(false);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onSwMessage);
+  }, []);
+
   const requestDesktopNotifications = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    const perm = await Notification.requestPermission();
-    setNotifPermission(perm);
-    if (perm === "granted") {
-      await registerBackgroundPush();
-      showToast("Background & system notifications enabled!");
+    if (typeof window === "undefined" || !("Notification" in window) || !("PushManager" in window)) {
+      showToast("Push notifications are not supported in this browser", "error");
+      return;
     }
+    setPushBusy(true);
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifPermission(perm);
+      if (perm === "granted") {
+        const ok = await registerBackgroundPush();
+        if (ok) {
+          showToast("Real-time push notifications enabled!");
+        } else {
+          showToast("Could not register push subscription on this device", "error");
+        }
+      } else if (perm === "denied") {
+        showToast("Notifications blocked. Enable them in browser site settings.", "error");
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendTestPush = async () => {
+    setPushBusy(true);
+    try {
+      const res = await api.sendTestPush();
+      if (res.delivered > 0) {
+        showToast(`Test push delivered to ${res.delivered} device(s)!`);
+      } else if (res.totalSubscriptions === 0) {
+        showToast("No active device subscription found. Click Enable Push first.", "error");
+      } else {
+        showToast("Push delivery failed or subscription expired. Re-enable push.", "error");
+      }
+    } catch (err) {
+      showToast(err?.message || "Failed to send test push", "error");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendAnnouncement = async (e) => {
+    e.preventDefault();
+    if (announcing) return;
+    setAnnouncing(true);
+    try {
+      await api.sendAnnouncement(announceForm);
+      showToast("Announcement & push notification sent!");
+      setAnnounceOpen(false);
+      setAnnounceForm((p) => ({ ...p, title: "", message: "" }));
+      fetchNotifications();
+    } catch (err) {
+      showToast(err?.message || "Failed to send announcement", "error");
+    } finally {
+      setAnnouncing(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (sub) await api.unsubscribePush(sub.endpoint).catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+    logout();
   };
 
   const handleOpenNotif = async (n) => {
@@ -273,7 +396,7 @@ export default function PortalLayout() {
 
         <div className="sidebar-footer">
           <Link to="/" className="sidebar-action"><i className="fa-solid fa-globe" /><span>Campus Website</span></Link>
-          <button type="button" className="sidebar-action danger" onClick={logout}>
+          <button type="button" className="sidebar-action danger" onClick={handleLogout}>
             <i className="fa-solid fa-right-from-bracket" /><span>Logout</span>
           </button>
         </div>
@@ -323,16 +446,57 @@ export default function PortalLayout() {
                       </button>
                     )}
                   </div>
-                  {notifPermission === "default" && (
-                    <button
-                      type="button"
-                      className="btn-primary btn-full"
-                      style={{ marginBottom: 8, padding: "6px 10px", fontSize: 12 }}
-                      onClick={requestDesktopNotifications}
-                    >
-                      Enable Desktop System Alerts
-                    </button>
-                  )}
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10, paddingBottom: 8, borderBottom: "1px solid rgba(52,69,53,0.12)" }}>
+                    {["admin", "coordinator", "teacher"].includes(user?.role) && (
+                      <button
+                        type="button"
+                        className="btn-primary btn-full"
+                        style={{ padding: "6px 10px", fontSize: 12 }}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          setAnnounceOpen(true);
+                        }}
+                      >
+                        <i className="fa-solid fa-bullhorn" /> Send Push Announcement
+                      </button>
+                    )}
+                    {notifPermission === "denied" ? (
+                      <span style={{ fontSize: 11.5, color: "#991b1b" }}>
+                        Notifications blocked in browser settings. Allow notifications for this site to receive alerts.
+                      </span>
+                    ) : pushActive ? (
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn-soft"
+                          disabled={pushBusy}
+                          style={{ flex: 1, padding: "5px 8px", fontSize: 11.5 }}
+                          onClick={handleSendTestPush}
+                        >
+                          {pushBusy ? "Sending..." : "Test Push"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-soft"
+                          disabled={pushBusy}
+                          style={{ padding: "5px 8px", fontSize: 11.5, color: "#991b1b" }}
+                          onClick={disableBackgroundPush}
+                        >
+                          Disable
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-primary btn-full"
+                        disabled={pushBusy}
+                        style={{ padding: "6px 10px", fontSize: 12 }}
+                        onClick={requestDesktopNotifications}
+                      >
+                        {pushBusy ? "Enabling..." : "Enable Push Notifications"}
+                      </button>
+                    )}
+                  </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {notifications.length ? (
                       notifications.map((n) => (
@@ -435,6 +599,85 @@ export default function PortalLayout() {
           ))}
         </div>
       )}
+
+      <Modal open={announceOpen} title="Send Push Announcement" onClose={() => setAnnounceOpen(false)}>
+        <form className="modal-form" onSubmit={handleSendAnnouncement}>
+          <div>
+            <label>Title</label>
+            <input
+              value={announceForm.title}
+              onChange={(e) => setAnnounceForm((p) => ({ ...p, title: e.target.value }))}
+              placeholder="Important Class / Campus Announcement"
+              required
+            />
+          </div>
+          {user?.role !== "teacher" ? (
+            <div className="modal-form-row">
+              <div>
+                <label>Audience</label>
+                <select value={announceForm.audience} onChange={(e) => setAnnounceForm((p) => ({ ...p, audience: e.target.value }))}>
+                  <option value="students">Students Only</option>
+                  <option value="teachers">Teachers Only</option>
+                  <option value="all">All Students & Teachers</option>
+                </select>
+              </div>
+              <div>
+                <label>Year</label>
+                <select value={announceForm.year} onChange={(e) => setAnnounceForm((p) => ({ ...p, year: e.target.value }))}>
+                  <option value="all">All Years</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                </select>
+              </div>
+            </div>
+          ) : (
+            <div className="modal-form-row">
+              <div>
+                <label>Target Year</label>
+                <select value={announceForm.year} onChange={(e) => setAnnounceForm((p) => ({ ...p, year: e.target.value }))}>
+                  {(user?.years?.length ? user.years : ["1st Year"]).map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label>Subject</label>
+                <select value={announceForm.subject} onChange={(e) => setAnnounceForm((p) => ({ ...p, subject: e.target.value }))}>
+                  <option value="">All My Subjects</option>
+                  {(user?.subjects || []).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+          <div>
+            <label>Open Section on Click</label>
+            <select value={announceForm.linkTab} onChange={(e) => setAnnounceForm((p) => ({ ...p, linkTab: e.target.value }))}>
+              <option value="overview">Dashboard Overview</option>
+              <option value="assignments">Assignments</option>
+              <option value="materials">Study Materials</option>
+              <option value="quizzes">Quizzes & Tests</option>
+              <option value="live-classes">Live Classes</option>
+              <option value="events">Events & Notices</option>
+            </select>
+          </div>
+          <div>
+            <label>Message</label>
+            <textarea
+              rows={3}
+              value={announceForm.message}
+              onChange={(e) => setAnnounceForm((p) => ({ ...p, message: e.target.value }))}
+              placeholder="Write your announcement..."
+              required
+            />
+          </div>
+          <button type="submit" className="btn-primary btn-full" disabled={announcing}>
+            {announcing ? "Sending..." : "Send Notification"}
+          </button>
+        </form>
+      </Modal>
 
       <ToastContainer toasts={toasts} />
       {!sidebarOpen &&

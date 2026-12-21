@@ -178,6 +178,9 @@ export const api = {
   getNotifications: () => apiClient.get("/notifications").then((r) => r.data),
   getVapidPublicKey: () => apiClient.get("/notifications/vapid-public-key").then((r) => r.data),
   subscribePush: (subscription) => apiClient.post("/notifications/subscribe", { subscription }).then((r) => r.data),
+  unsubscribePush: (endpoint) => apiClient.post("/notifications/unsubscribe", { endpoint }).then((r) => r.data),
+  sendAnnouncement: (payload) => apiClient.post("/notifications/announce", payload).then((r) => r.data),
+  sendTestPush: () => apiClient.post("/notifications/test-push").then((r) => r.data),
   markNotificationRead: (id) => apiClient.patch(`/notifications/${id}/read`).then((r) => r.data),
   markAllNotificationsRead: () => apiClient.patch("/notifications/read-all").then((r) => r.data),
 

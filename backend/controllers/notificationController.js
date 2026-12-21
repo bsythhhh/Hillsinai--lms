@@ -1,6 +1,6 @@
 const Notification = require("../models/Notification");
 const PushSubscription = require("../models/PushSubscription");
-const { getVapidPublicKey } = require("../utils/webPush");
+const { getVapidPublicKey, sendPushToUser } = require("../utils/webPush");
 const { createNotification } = require("../utils/notify");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 
@@ -191,6 +191,67 @@ const sendTeacherAlert = async (req, res, next) => {
   }
 };
 
+const sendAnnouncement = async (req, res, next) => {
+  try {
+    const { title, message, audience = "students", year = "all", subject = "", linkTab = "overview" } = req.body || {};
+    const cleanTitle = String(title || "").trim();
+    const cleanMessage = String(message || "").trim();
+    if (!cleanTitle || !cleanMessage) {
+      return res.status(400).json({ success: false, message: "Title and message are required" });
+    }
+
+    let targetRoles = ["student"];
+    let targetYear = year || "all";
+    let targetSubject = String(subject || "").trim();
+
+    if (req.user.role === "teacher") {
+      targetRoles = ["student"];
+      if (targetYear !== "all" && !canTeacherAccessYear(req.user, targetYear)) {
+        return res.status(403).json({ success: false, message: "You can only notify your assigned years." });
+      }
+      if (targetSubject && !canTeacherAccessSubject(req.user, targetSubject)) {
+        return res.status(403).json({ success: false, message: "You can only notify your assigned subjects." });
+      }
+      if (targetYear === "all" && Array.isArray(req.user.years) && req.user.years.length === 1) {
+        targetYear = req.user.years[0];
+      }
+    } else {
+      if (audience === "all") targetRoles = ["student", "teacher"];
+      else if (audience === "teachers") targetRoles = ["teacher"];
+      else if (audience === "students") targetRoles = ["student"];
+    }
+
+    const doc = await createNotification({
+      title: cleanTitle,
+      message: cleanMessage,
+      category: "announcement",
+      targetRoles,
+      targetYear,
+      targetSubject,
+      linkTab: linkTab || "overview",
+      createdByName: req.user.name
+    });
+
+    res.status(201).json({ success: true, data: doc, message: "Announcement & push notification sent" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const sendTestPush = async (req, res, next) => {
+  try {
+    const result = await sendPushToUser({
+      userId: req.user._id,
+      title: "Hillsinai LMS Push Active",
+      message: `Hello ${req.user.name}, real-time push notifications are working on this device!`,
+      linkTab: "overview"
+    });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getNotifications,
   markNotificationRead,
@@ -198,5 +259,7 @@ module.exports = {
   vapidPublicKey,
   subscribePush,
   unsubscribePush,
-  sendTeacherAlert
+  sendTeacherAlert,
+  sendAnnouncement,
+  sendTestPush
 };
