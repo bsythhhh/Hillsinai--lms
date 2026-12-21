@@ -99,12 +99,17 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
+let cachedNotifAudio = null;
 function playNotificationSound(enabled = true) {
-  if (!enabled) return;
+  if (!enabled || typeof window === "undefined") return;
   try {
-    const audio = new Audio("/sounds/notification.wav");
-    audio.volume = 0.6;
-    audio.play().catch(() => {});
+    if (!cachedNotifAudio) {
+      cachedNotifAudio = new Audio("/sounds/notification.wav");
+      cachedNotifAudio.volume = 0.6;
+      cachedNotifAudio.preload = "auto";
+    }
+    cachedNotifAudio.currentTime = 0;
+    cachedNotifAudio.play().catch(() => {});
   } catch {
     // ignore audio errors when blocked by autoplay policy
   }
@@ -157,6 +162,10 @@ export default function PortalLayout() {
       return true;
     }
   });
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
   const deviceInfoRef = useRef(getOrCreateDeviceInfo());
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [announcing, setAnnouncing] = useState(false);
@@ -179,12 +188,12 @@ export default function PortalLayout() {
 
   const pushFloatingAlert = useCallback((n) => {
     const key = `${n._id}-${Date.now()}`;
-    playNotificationSound(soundEnabled);
+    playNotificationSound(soundEnabledRef.current);
     setFloatingAlerts((prev) => [{ ...n, alertKey: key }, ...prev].slice(0, 3));
     setTimeout(() => {
       setFloatingAlerts((prev) => prev.filter((item) => item.alertKey !== key));
-    }, 6800);
-  }, [soundEnabled]);
+    }, 4800);
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -200,7 +209,7 @@ export default function PortalLayout() {
         firstNotifPoll.current = false;
         const unreadInitial = list.filter((n) => !n.isRead).slice(0, 2);
         unreadInitial.forEach((n, idx) => {
-          setTimeout(() => pushFloatingAlert(n), 1000 + idx * 550);
+          setTimeout(() => pushFloatingAlert(n), 150 + idx * 120);
         });
       } else {
         list.forEach((n) => {
@@ -307,9 +316,17 @@ export default function PortalLayout() {
       }
     }
 
+    const onWake = () => {
+      if (document.visibilityState === "visible") fetchNotifications();
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", fetchNotifications);
+
     const timer = setInterval(fetchNotifications, 45000);
     return () => {
       if (es) es.close();
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("focus", fetchNotifications);
       clearInterval(timer);
     };
   }, [fetchNotifications, registerBackgroundPush, pushFloatingAlert]);

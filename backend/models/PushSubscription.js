@@ -24,4 +24,7 @@ const pushSubscriptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+pushSubscriptionSchema.index({ userId: 1, isActive: 1 });
+pushSubscriptionSchema.index({ role: 1, isActive: 1 });
+
 module.exports = mongoose.model("PushSubscription", pushSubscriptionSchema);

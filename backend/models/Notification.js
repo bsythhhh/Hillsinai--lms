@@ -23,4 +23,7 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+notificationSchema.index({ targetRoles: 1, createdAt: -1 });
+notificationSchema.index({ expiresAt: 1 });
+
 module.exports = mongoose.model("Notification", notificationSchema);

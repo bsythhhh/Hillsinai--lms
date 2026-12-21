@@ -2290,7 +2290,8 @@ body {
     padding: 12px 14px;
     box-shadow: 0 18px 40px rgba(27, 38, 29, 0.28);
     cursor: pointer;
-    animation: notifSlideFromRight 6.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+    animation: notifSlideFromRight 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .notif-slide-head {
@@ -2338,11 +2339,11 @@ body {
 @keyframes notifSlideFromRight {
     0% {
         opacity: 0;
-        transform: translateX(115%);
+        transform: translate3d(105%, 0, 0);
     }
-    14% {
+    4% {
         opacity: 1;
-        transform: translateX(0);
+        transform: translate3d(0, 0, 0);
     }
     86% {
         opacity: 1;

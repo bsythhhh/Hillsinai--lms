@@ -55,17 +55,22 @@ function isDuplicatePush(key) {
   return false;
 }
 
+const PUSH_OPTIONS = {
+  TTL: 86400,
+  urgency: "high"
+};
+
 async function sendWithRetry(subscription, payload) {
   try {
-    return await webpush.sendNotification(subscription, payload);
+    return await webpush.sendNotification(subscription, payload, PUSH_OPTIONS);
   } catch (err) {
     const code = err?.statusCode;
     if (code === 404 || code === 410 || (code >= 400 && code < 500 && code !== 429)) {
       throw err;
     }
     // Retry once on transient 429/5xx/network errors
-    await new Promise((r) => setTimeout(r, 400));
-    return await webpush.sendNotification(subscription, payload);
+    await new Promise((r) => setTimeout(r, 250));
+    return await webpush.sendNotification(subscription, payload, PUSH_OPTIONS);
   }
 }
 
@@ -133,7 +138,7 @@ async function sendPushToTargets({
     if (isDuplicatePush(dedupKey)) return { delivered: 0, failed: 0, removed: 0, deduplicated: true };
 
     const query = { role: { $in: targetRoles }, isActive: { $ne: false } };
-    const subs = await PushSubscription.find(query);
+    const subs = await PushSubscription.find(query).lean();
     if (!subs.length) return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
 
     const matching = subs.filter((s) => {
@@ -170,7 +175,7 @@ async function sendPushToTargets({
 }
 
 async function sendPushToUser({ userId, title, message, linkTab = "overview" }) {
-  const subs = await PushSubscription.find({ userId, isActive: { $ne: false } });
+  const subs = await PushSubscription.find({ userId, isActive: { $ne: false } }).lean();
   if (!subs.length) {
     return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
   }
