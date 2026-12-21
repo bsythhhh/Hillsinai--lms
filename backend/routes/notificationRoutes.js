@@ -6,6 +6,9 @@ const {
   vapidPublicKey,
   subscribePush,
   unsubscribePush,
+  getMyDevices,
+  removeMyDevice,
+  streamNotifications,
   sendTeacherAlert,
   sendAnnouncement,
   sendTestPush
@@ -15,6 +18,9 @@ const { protect, authorize } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 router.get("/notifications", protect, getNotifications);
+router.get("/notifications/stream", streamNotifications);
+router.get("/notifications/devices", protect, getMyDevices);
+router.delete("/notifications/devices/:id", protect, removeMyDevice);
 router.post("/notifications/announce", protect, authorize("admin", "coordinator", "teacher"), sendAnnouncement);
 router.post("/notifications/test-push", protect, sendTestPush);
 router.post("/notifications/alert-teacher", protect, authorize("coordinator", "admin"), sendTeacherAlert);

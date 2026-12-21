@@ -55,6 +55,20 @@ function isDuplicatePush(key) {
   return false;
 }
 
+async function sendWithRetry(subscription, payload) {
+  try {
+    return await webpush.sendNotification(subscription, payload);
+  } catch (err) {
+    const code = err?.statusCode;
+    if (code === 404 || code === 410 || (code >= 400 && code < 500 && code !== 429)) {
+      throw err;
+    }
+    // Retry once on transient 429/5xx/network errors
+    await new Promise((r) => setTimeout(r, 400));
+    return await webpush.sendNotification(subscription, payload);
+  }
+}
+
 async function deliverToSubscriptions(subs, payloadObj) {
   const payload = JSON.stringify({
     icon: "/icons/icon-192.png",
@@ -70,15 +84,30 @@ async function deliverToSubscriptions(subs, payloadObj) {
   await Promise.all(
     subs.map(async (subDoc) => {
       try {
-        await webpush.sendNotification(subDoc.subscription, payload);
+        await sendWithRetry(subDoc.subscription, payload);
         delivered += 1;
+        await PushSubscription.updateOne(
+          { _id: subDoc._id },
+          {
+            $inc: { deliverySuccessCount: 1 },
+            $set: { lastAttemptAt: new Date(), lastError: "" }
+          }
+        ).catch(() => {});
       } catch (err) {
         if (err.statusCode === 404 || err.statusCode === 410) {
           removed += 1;
           await PushSubscription.deleteOne({ _id: subDoc._id }).catch(() => {});
         } else {
           failed += 1;
-          console.warn("Web push send error:", err.statusCode || err.message);
+          const errMsg = String(err.statusCode || err.message || "Push delivery error").slice(0, 240);
+          console.warn("Web push send error:", errMsg);
+          await PushSubscription.updateOne(
+            { _id: subDoc._id },
+            {
+              $inc: { deliveryErrorCount: 1 },
+              $set: { lastAttemptAt: new Date(), lastError: errMsg }
+            }
+          ).catch(() => {});
         }
       }
     })
@@ -103,7 +132,7 @@ async function sendPushToTargets({
     const dedupKey = `${title}|${message}|${targetRoles.join(",")}|${targetYear}|${targetSubject}|${targetTeacherId}|${targetStudentId}`;
     if (isDuplicatePush(dedupKey)) return { delivered: 0, failed: 0, removed: 0, deduplicated: true };
 
-    const query = { role: { $in: targetRoles } };
+    const query = { role: { $in: targetRoles }, isActive: { $ne: false } };
     const subs = await PushSubscription.find(query);
     if (!subs.length) return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
 
@@ -141,7 +170,7 @@ async function sendPushToTargets({
 }
 
 async function sendPushToUser({ userId, title, message, linkTab = "overview" }) {
-  const subs = await PushSubscription.find({ userId });
+  const subs = await PushSubscription.find({ userId, isActive: { $ne: false } });
   if (!subs.length) {
     return { delivered: 0, failed: 0, removed: 0, totalSubscriptions: 0 };
   }

@@ -2,7 +2,7 @@ import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { api } from "../../services/api";
+import { api, getNotificationStreamUrl } from "../../services/api";
 import ToastContainer from "../../components/Toast";
 import Modal from "../../components/Modal";
 import OverviewPanel from "./OverviewPanel";
@@ -99,7 +99,8 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-function playNotificationSound() {
+function playNotificationSound(enabled = true) {
+  if (!enabled) return;
   try {
     const audio = new Audio("/sounds/notification.wav");
     audio.volume = 0.6;
@@ -107,6 +108,28 @@ function playNotificationSound() {
   } catch {
     // ignore audio errors when blocked by autoplay policy
   }
+}
+
+function getOrCreateDeviceInfo() {
+  if (typeof window === "undefined") {
+    return { deviceId: "", deviceName: "Web Browser", platform: "web" };
+  }
+  let deviceId = "";
+  try {
+    deviceId = localStorage.getItem("hillsinai_device_id") || "";
+    if (!deviceId) {
+      deviceId = (crypto?.randomUUID ? crypto.randomUUID() : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+      localStorage.setItem("hillsinai_device_id", deviceId);
+    }
+  } catch {
+    deviceId = `dev-${Date.now()}`;
+  }
+  const ua = navigator.userAgent || "";
+  const isIos = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const platform = isIos ? "ios" : isAndroid ? "android" : "desktop";
+  const deviceName = isIos ? "iPhone / iPad" : isAndroid ? "Android Phone" : "Desktop Browser";
+  return { deviceId, deviceName, platform };
 }
 
 export default function PortalLayout() {
@@ -126,6 +149,15 @@ export default function PortalLayout() {
   );
   const [pushActive, setPushActive] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [deviceCount, setDeviceCount] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try {
+      return localStorage.getItem("hillsinai_notif_sound") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const deviceInfoRef = useRef(getOrCreateDeviceInfo());
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [announcing, setAnnouncing] = useState(false);
   const [announceForm, setAnnounceForm] = useState({
@@ -147,12 +179,12 @@ export default function PortalLayout() {
 
   const pushFloatingAlert = useCallback((n) => {
     const key = `${n._id}-${Date.now()}`;
-    playNotificationSound();
+    playNotificationSound(soundEnabled);
     setFloatingAlerts((prev) => [{ ...n, alertKey: key }, ...prev].slice(0, 3));
     setTimeout(() => {
       setFloatingAlerts((prev) => prev.filter((item) => item.alertKey !== key));
     }, 6800);
-  }, []);
+  }, [soundEnabled]);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -215,7 +247,12 @@ export default function PortalLayout() {
           applicationServerKey: expectedKey
         });
       }
-      await api.subscribePush(sub.toJSON());
+      await api.subscribePush({
+        subscription: sub.toJSON(),
+        deviceId: deviceInfoRef.current.deviceId,
+        deviceName: deviceInfoRef.current.deviceName,
+        platform: deviceInfoRef.current.platform
+      });
       setPushActive(true);
       return true;
     } catch {
@@ -231,7 +268,7 @@ export default function PortalLayout() {
         const reg = await navigator.serviceWorker.getRegistration("/sw.js");
         const sub = reg ? await reg.pushManager.getSubscription() : null;
         if (sub) {
-          await api.unsubscribePush(sub.endpoint).catch(() => {});
+          await api.unsubscribePush(sub.endpoint, deviceInfoRef.current.deviceId).catch(() => {});
           await sub.unsubscribe();
         }
       }
@@ -249,9 +286,33 @@ export default function PortalLayout() {
     if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
       registerBackgroundPush();
     }
-    const timer = setInterval(fetchNotifications, 12000);
-    return () => clearInterval(timer);
-  }, [fetchNotifications, registerBackgroundPush]);
+
+    let es = null;
+    if (typeof window !== "undefined" && "EventSource" in window) {
+      const streamUrl = getNotificationStreamUrl(deviceInfoRef.current.deviceId);
+      if (streamUrl) {
+        es = new EventSource(streamUrl);
+        es.addEventListener("notification", (evt) => {
+          try {
+            const incoming = JSON.parse(evt.data);
+            if (!incoming?._id || seenNotifIds.current.has(incoming._id)) return;
+            seenNotifIds.current.add(incoming._id);
+            setNotifications((prev) => [incoming, ...prev.filter((x) => x._id !== incoming._id)].slice(0, 40));
+            setUnreadCount((c) => c + 1);
+            pushFloatingAlert(incoming);
+          } catch {
+            // ignore malformed SSE frame
+          }
+        });
+      }
+    }
+
+    const timer = setInterval(fetchNotifications, 45000);
+    return () => {
+      if (es) es.close();
+      clearInterval(timer);
+    };
+  }, [fetchNotifications, registerBackgroundPush, pushFloatingAlert]);
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return undefined;
@@ -329,7 +390,7 @@ export default function PortalLayout() {
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.getRegistration("/sw.js");
         const sub = reg ? await reg.pushManager.getSubscription() : null;
-        if (sub) await api.unsubscribePush(sub.endpoint).catch(() => {});
+        if (sub) await api.unsubscribePush(sub.endpoint, deviceInfoRef.current.deviceId).catch(() => {});
       }
     } catch {
       // ignore
@@ -415,7 +476,13 @@ export default function PortalLayout() {
               <button
                 type="button"
                 className="btn-soft"
-                onClick={() => setNotifOpen((p) => !p)}
+                onClick={() => {
+                  const nextOpen = !notifOpen;
+                  setNotifOpen(nextOpen);
+                  if (nextOpen) {
+                    api.getMyDevices().then((r) => setDeviceCount(r?.count || 0)).catch(() => {});
+                  }
+                }}
                 aria-label="Notifications"
                 style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6 }}
               >
@@ -514,6 +581,23 @@ export default function PortalLayout() {
                         </button>
                       );
                     })()}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11.5, color: "#4a5d4c", marginTop: 2 }}>
+                      <span>Active devices: {deviceCount || (pushActive ? 1 : 0)}</span>
+                      <button
+                        type="button"
+                        className="btn-soft"
+                        style={{ padding: "2px 8px", fontSize: 11 }}
+                        onClick={() => {
+                          setSoundEnabled((prev) => {
+                            const next = !prev;
+                            try { localStorage.setItem("hillsinai_notif_sound", next ? "1" : "0"); } catch {}
+                            return next;
+                          });
+                        }}
+                      >
+                        <i className={`fa-solid ${soundEnabled ? "fa-volume-high" : "fa-volume-xmark"}`} /> {soundEnabled ? "Sound On" : "Muted"}
+                      </button>
+                    </div>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {notifications.length ? (

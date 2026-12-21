@@ -1,5 +1,6 @@
 const Notification = require("../models/Notification");
 const { sendPushToTargets } = require("./webPush");
+const { broadcastSseNotification } = require("./realtimeHub");
 
 async function createNotification({
   title,
@@ -30,6 +31,7 @@ async function createNotification({
       linkTab,
       createdByName
     });
+    broadcastSseNotification(doc);
     sendPushToTargets({ title, message, category, sourceId, targetRoles, targetYear, targetSubject, targetTeacherId, targetStudentId, linkTab });
     return doc;
   } catch (err) {

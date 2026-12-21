@@ -1,7 +1,10 @@
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 const Notification = require("../models/Notification");
 const PushSubscription = require("../models/PushSubscription");
 const { getVapidPublicKey, sendPushToUser } = require("../utils/webPush");
 const { createNotification } = require("../utils/notify");
+const { addSseClient, removeSseClient } = require("../utils/realtimeHub");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 
 function getLocalTodayDate() {
@@ -106,10 +109,20 @@ const vapidPublicKey = (_req, res) => {
 
 const subscribePush = async (req, res, next) => {
   try {
-    const { subscription } = req.body;
+    const { subscription, deviceId = "", deviceName = "", platform = "web" } = req.body;
     if (!subscription || !subscription.endpoint) {
       return res.status(400).json({ success: false, message: "Valid push subscription is required" });
     }
+    const ua = String(req.headers["user-agent"] || "").slice(0, 220);
+    const inferredPlatform = platform && platform !== "web"
+      ? platform
+      : /iPhone|iPad|iPod/i.test(ua)
+      ? "ios"
+      : /Android/i.test(ua)
+      ? "android"
+      : "desktop";
+    const inferredName = deviceName || (inferredPlatform === "ios" ? "iPhone / iPad" : inferredPlatform === "android" ? "Android Phone" : "Desktop Browser");
+
     await PushSubscription.findOneAndUpdate(
       { endpoint: subscription.endpoint },
       {
@@ -119,12 +132,18 @@ const subscribePush = async (req, res, next) => {
         studentId: req.user.studentId || req.user.campusId || "",
         years: Array.isArray(req.user.years) ? req.user.years : [],
         subjects: Array.isArray(req.user.subjects) ? req.user.subjects : [],
+        deviceId: String(deviceId || ""),
+        deviceName: inferredName,
+        platform: inferredPlatform,
+        userAgent: ua,
+        isActive: true,
+        lastSeenAt: new Date(),
         endpoint: subscription.endpoint,
         subscription
       },
       { upsert: true, new: true }
     );
-    res.status(201).json({ success: true, message: "Push notifications enabled" });
+    res.status(201).json({ success: true, message: "Push notifications enabled on this device" });
   } catch (error) {
     next(error);
   }
@@ -132,13 +151,67 @@ const subscribePush = async (req, res, next) => {
 
 const unsubscribePush = async (req, res, next) => {
   try {
-    const { endpoint } = req.body;
+    const { endpoint, deviceId } = req.body || {};
     if (endpoint) {
-      await PushSubscription.deleteOne({ endpoint });
+      await PushSubscription.deleteOne({ endpoint, userId: req.user._id });
+    } else if (deviceId) {
+      await PushSubscription.deleteOne({ deviceId, userId: req.user._id });
     }
-    res.json({ success: true, message: "Unsubscribed from push notifications" });
+    res.json({ success: true, message: "Unsubscribed this device from push notifications" });
   } catch (error) {
     next(error);
+  }
+};
+
+const getMyDevices = async (req, res, next) => {
+  try {
+    const devices = await PushSubscription.find({ userId: req.user._id, isActive: { $ne: false } })
+      .select("deviceId deviceName platform lastSeenAt deliverySuccessCount deliveryErrorCount lastError createdAt")
+      .sort({ lastSeenAt: -1 })
+      .lean();
+    res.json({ success: true, count: devices.length, data: devices });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const removeMyDevice = async (req, res, next) => {
+  try {
+    const deleted = await PushSubscription.findOneAndDelete({ _id: req.params.id, userId: req.user._id });
+    if (!deleted) return res.status(404).json({ success: false, message: "Device not found" });
+    res.json({ success: true, message: "Device removed" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const streamNotifications = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : req.query.token;
+    if (!token) {
+      return res.status(401).json({ success: false, message: "Not authorized, no token provided" });
+    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id).select("-password");
+    if (!user) {
+      return res.status(401).json({ success: false, message: "User no longer exists" });
+    }
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+    const connId = addSseClient({ user, deviceId: String(req.query.deviceId || ""), res });
+    req.on("close", () => {
+      removeSseClient(connId);
+    });
+  } catch {
+    if (!res.headersSent) {
+      res.status(401).json({ success: false, message: "Not authorized, invalid token" });
+    }
   }
 };
 
@@ -259,6 +332,9 @@ module.exports = {
   vapidPublicKey,
   subscribePush,
   unsubscribePush,
+  getMyDevices,
+  removeMyDevice,
+  streamNotifications,
   sendTeacherAlert,
   sendAnnouncement,
   sendTestPush

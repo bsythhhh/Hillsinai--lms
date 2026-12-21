@@ -21,6 +21,12 @@ export function resolveMediaUrl(url) {
   return str;
 }
 
+export function getNotificationStreamUrl(deviceId = "") {
+  const token = typeof localStorage !== "undefined" ? localStorage.getItem("hillsinai_jwt_token") || "" : "";
+  if (!token) return "";
+  return `${API_BASE}/notifications/stream?token=${encodeURIComponent(token)}&deviceId=${encodeURIComponent(deviceId)}`;
+}
+
 const TIMEOUT_DEFAULT = 45000;
 const TIMEOUT_AUTH = 50000;
 const TIMEOUT_UPLOAD = 180000;
@@ -177,8 +183,14 @@ export const api = {
   deleteLiveClass: (id) => apiClient.delete(`/live-classes/${id}`).then((r) => r.data),
   getNotifications: () => apiClient.get("/notifications").then((r) => r.data),
   getVapidPublicKey: () => apiClient.get("/notifications/vapid-public-key").then((r) => r.data),
-  subscribePush: (subscription) => apiClient.post("/notifications/subscribe", { subscription }).then((r) => r.data),
-  unsubscribePush: (endpoint) => apiClient.post("/notifications/unsubscribe", { endpoint }).then((r) => r.data),
+  subscribePush: (payload) =>
+    apiClient
+      .post("/notifications/subscribe", payload?.subscription ? payload : { subscription: payload })
+      .then((r) => r.data),
+  unsubscribePush: (endpoint, deviceId = "") =>
+    apiClient.post("/notifications/unsubscribe", { endpoint, deviceId }).then((r) => r.data),
+  getMyDevices: () => apiClient.get("/notifications/devices").then((r) => r.data),
+  removeMyDevice: (id) => apiClient.delete(`/notifications/devices/${id}`).then((r) => r.data),
   sendAnnouncement: (payload) => apiClient.post("/notifications/announce", payload).then((r) => r.data),
   sendTestPush: () => apiClient.post("/notifications/test-push").then((r) => r.data),
   markNotificationRead: (id) => apiClient.patch(`/notifications/${id}/read`).then((r) => r.data),
