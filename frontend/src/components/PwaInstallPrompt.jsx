@@ -12,6 +12,13 @@ export default function PwaInstallPrompt() {
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== "undefined" ? !navigator.onLine : false
   );
+  const [isIosInstallEligible] = useState(() => {
+    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    return isIos && !isStandalone;
+  });
 
   useEffect(() => {
     const onOffline = () => setIsOffline(true);
@@ -71,7 +78,7 @@ export default function PwaInstallPrompt() {
             background: "#991b1b",
             color: "#ffffff",
             textAlign: "center",
-            padding: "8px 14px",
+            padding: "calc(8px + env(safe-area-inset-top)) 14px 8px",
             fontSize: 13,
             fontWeight: 600
           }}
@@ -84,7 +91,7 @@ export default function PwaInstallPrompt() {
         <div
           style={{
             position: "fixed",
-            bottom: 16,
+            bottom: "calc(16px + env(safe-area-inset-bottom))",
             right: 16,
             zIndex: 99990,
             display: "flex",
@@ -135,6 +142,57 @@ export default function PwaInstallPrompt() {
               fontSize: 16,
               cursor: "pointer",
               padding: "2px 4px"
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {!deferredPrompt && isIosInstallEligible && !dismissed && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "calc(16px + env(safe-area-inset-bottom))",
+            right: 16,
+            left: 16,
+            zIndex: 99990,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            padding: "10px 14px",
+            borderRadius: 14,
+            background: "#1b261d",
+            color: "#f6f8f4",
+            border: "1.5px solid #91AA86",
+            boxShadow: "0 14px 36px rgba(0,0,0,0.28)",
+            maxWidth: 420,
+            marginLeft: "auto"
+          }}
+        >
+          <img
+            src="/icons/apple-touch-icon.png"
+            alt="Hillsinai LMS"
+            style={{ width: 34, height: 34, borderRadius: 8, flexShrink: 0 }}
+          />
+          <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
+            <strong style={{ display: "block" }}>Install Hillsinai LMS on iPhone</strong>
+            <span style={{ color: "#dfe9db" }}>
+              Tap <strong>Share</strong> (<i className="fa-solid fa-arrow-up-from-bracket" />) then <strong>Add to Home Screen</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label="Close install prompt"
+            onClick={handleDismiss}
+            style={{
+              background: "transparent",
+              color: "#dfe9db",
+              border: "none",
+              fontSize: 18,
+              cursor: "pointer",
+              padding: "2px 6px",
+              flexShrink: 0
             }}
           >
             ×

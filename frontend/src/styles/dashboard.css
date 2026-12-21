@@ -1600,10 +1600,16 @@ a {
         left: 0;
         height: 100dvh;
         max-height: 100dvh;
-        padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+        padding: calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
         gap: 12px;
         transform: translateX(-100%);
         transition: transform 0.32s var(--ease-spring);
+    }
+    .dash-topbar {
+        padding-top: calc(14px + env(safe-area-inset-top));
+    }
+    .dash-content {
+        padding-bottom: calc(28px + env(safe-area-inset-bottom));
     }
     .sidebar-brand,
     .sidebar-user {

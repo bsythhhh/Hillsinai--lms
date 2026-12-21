@@ -460,42 +460,60 @@ export default function PortalLayout() {
                         <i className="fa-solid fa-bullhorn" /> Send Push Announcement
                       </button>
                     )}
-                    {notifPermission === "denied" ? (
-                      <span style={{ fontSize: 11.5, color: "#991b1b" }}>
-                        Notifications blocked in browser settings. Allow notifications for this site to receive alerts.
-                      </span>
-                    ) : pushActive ? (
-                      <div style={{ display: "flex", gap: 6 }}>
+                    {(() => {
+                      const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+                      const isIos = /iPad|iPhone|iPod/i.test(ua) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                      const isStandalone = typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
+                      if (isIos && !isStandalone) {
+                        return (
+                          <span style={{ fontSize: 11.5, color: "#4a5d4c" }}>
+                            On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> and open the installed app to enable push notifications.
+                          </span>
+                        );
+                      }
+                      if (notifPermission === "denied") {
+                        return (
+                          <span style={{ fontSize: 11.5, color: "#991b1b" }}>
+                            Notifications blocked in browser settings. Allow notifications for this site to receive alerts.
+                          </span>
+                        );
+                      }
+                      if (pushActive) {
+                        return (
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn-soft"
+                              disabled={pushBusy}
+                              style={{ flex: 1, padding: "5px 8px", fontSize: 11.5 }}
+                              onClick={handleSendTestPush}
+                            >
+                              {pushBusy ? "Sending..." : "Test Push"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-soft"
+                              disabled={pushBusy}
+                              style={{ padding: "5px 8px", fontSize: 11.5, color: "#991b1b" }}
+                              onClick={disableBackgroundPush}
+                            >
+                              Disable
+                            </button>
+                          </div>
+                        );
+                      }
+                      return (
                         <button
                           type="button"
-                          className="btn-soft"
+                          className="btn-primary btn-full"
                           disabled={pushBusy}
-                          style={{ flex: 1, padding: "5px 8px", fontSize: 11.5 }}
-                          onClick={handleSendTestPush}
+                          style={{ padding: "6px 10px", fontSize: 12 }}
+                          onClick={requestDesktopNotifications}
                         >
-                          {pushBusy ? "Sending..." : "Test Push"}
+                          {pushBusy ? "Enabling..." : "Enable Push Notifications"}
                         </button>
-                        <button
-                          type="button"
-                          className="btn-soft"
-                          disabled={pushBusy}
-                          style={{ padding: "5px 8px", fontSize: 11.5, color: "#991b1b" }}
-                          onClick={disableBackgroundPush}
-                        >
-                          Disable
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-primary btn-full"
-                        disabled={pushBusy}
-                        style={{ padding: "6px 10px", fontSize: 12 }}
-                        onClick={requestDesktopNotifications}
-                      >
-                        {pushBusy ? "Enabling..." : "Enable Push Notifications"}
-                      </button>
-                    )}
+                      );
+                    })()}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {notifications.length ? (
