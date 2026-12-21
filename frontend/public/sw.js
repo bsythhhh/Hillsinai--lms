@@ -1,4 +1,4 @@
-const CACHE_NAME = "hillsinai-static-v1";
+const CACHE_NAME = "hillsinai-static-v2";
 const PRECACHE_URLS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -93,17 +93,28 @@ self.addEventListener("push", (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: data.icon || "/icons/icon-192.png",
-      badge: data.badge || "/icons/icon-192.png",
-      tag: data.tag || `hs-${data.linkTab || "general"}`,
-      renotify: Boolean(data.renotify),
-      requireInteraction: Boolean(data.requireInteraction),
-      vibrate: data.vibrate || [200, 100, 200],
-      timestamp: data.timestamp || Date.now(),
-      data: { url: data.url || "/portal", linkTab: data.linkTab || "overview" }
-    })
+    Promise.all([
+      self.registration.showNotification(data.title, {
+        body: data.body,
+        icon: data.icon || "/icons/icon-192.png",
+        badge: data.badge || "/icons/icon-192.png",
+        tag: data.tag || `hs-${data.linkTab || "general"}`,
+        renotify: Boolean(data.renotify),
+        requireInteraction: Boolean(data.requireInteraction),
+        vibrate: data.vibrate || [200, 100, 200],
+        timestamp: data.timestamp || Date.now(),
+        data: { url: data.url || "/portal", linkTab: data.linkTab || "overview" }
+      }),
+      clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+        windowClients.forEach((client) => {
+          try {
+            client.postMessage({ type: "PUSH_RECEIVED", data });
+          } catch {
+            // ignore
+          }
+        });
+      })
+    ])
   );
 });
 

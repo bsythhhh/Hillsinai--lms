@@ -297,10 +297,17 @@ export default function PortalLayout() {
     }
 
     let es = null;
+    let sseConnected = false;
     if (typeof window !== "undefined" && "EventSource" in window) {
       const streamUrl = getNotificationStreamUrl(deviceInfoRef.current.deviceId);
       if (streamUrl) {
         es = new EventSource(streamUrl);
+        es.addEventListener("connected", () => {
+          sseConnected = true;
+        });
+        es.onerror = () => {
+          sseConnected = false;
+        };
         es.addEventListener("notification", (evt) => {
           try {
             const incoming = JSON.parse(evt.data);
@@ -321,13 +328,21 @@ export default function PortalLayout() {
     };
     document.addEventListener("visibilitychange", onWake);
     window.addEventListener("focus", fetchNotifications);
+    window.addEventListener("online", fetchNotifications);
 
-    const timer = setInterval(fetchNotifications, 45000);
+    // Fast 4s fallback when SSE isn't connected; 30s safety sync when SSE is active
+    const fastTimer = setInterval(() => {
+      if (!sseConnected) fetchNotifications();
+    }, 4000);
+    const safetyTimer = setInterval(fetchNotifications, 30000);
+
     return () => {
       if (es) es.close();
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("focus", fetchNotifications);
-      clearInterval(timer);
+      window.removeEventListener("online", fetchNotifications);
+      clearInterval(fastTimer);
+      clearInterval(safetyTimer);
     };
   }, [fetchNotifications, registerBackgroundPush, pushFloatingAlert]);
 
@@ -337,6 +352,8 @@ export default function PortalLayout() {
       if (event.data?.type === "NAVIGATE_TAB" && event.data?.tab) {
         setActiveTab(event.data.tab);
         setNotifOpen(false);
+      } else if (event.data?.type === "PUSH_RECEIVED") {
+        fetchNotifications();
       }
     };
     navigator.serviceWorker.addEventListener("message", onSwMessage);

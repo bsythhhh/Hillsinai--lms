@@ -2239,7 +2239,7 @@ body {
 
     .mobile-floating-menu-btn {
         position: fixed;
-        top: 12px;
+        top: calc(12px + env(safe-area-inset-top));
         left: 12px;
         z-index: 1200;
         background: var(--white);
@@ -2357,13 +2357,14 @@ body {
 
 @media (max-width: 640px) {
     .dash-topbar {
-        padding: 12px 14px;
+        padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
         flex-wrap: wrap;
         gap: 10px;
     }
 
     .topbar-left h1 {
         font-size: 17px;
+        line-height: 1.25;
     }
 
     .topbar-left p {
@@ -2372,19 +2373,35 @@ body {
 
     .topbar-right {
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-start;
         flex-wrap: wrap;
         gap: 8px;
+    }
+
+    .topbar-right .date-pill {
+        font-size: 11.5px;
+        padding: 6px 10px;
+    }
+
+    .topbar-right .btn-soft {
+        padding: 6px 10px;
+        font-size: 12px;
     }
 
     .notif-dropdown {
         position: fixed;
         left: 10px;
         right: 10px;
-        top: 112px;
+        top: calc(108px + env(safe-area-inset-top));
         width: auto;
         max-width: none;
         max-height: 70vh;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
     }
 
     .cards-grid {
@@ -2447,24 +2464,8 @@ body {
         -webkit-overflow-scrolling: touch;
     }
 
-    .notif-dropdown {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 8px);
-    width: 340px;
-    max-width: 90vw;
-    max-height: 420px;
-    overflow-y: auto;
-    background: #fff;
-    border: 1px solid rgba(52, 69, 53, 0.16);
-    border-radius: 14px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
-    padding: 12px;
-    z-index: 9999;
-}
-
 .notif-slide-stack {
-        top: 72px;
+        top: calc(72px + env(safe-area-inset-top));
         right: 12px;
         left: 12px;
         width: auto;
@@ -2502,7 +2503,7 @@ body {
     .notif-dropdown {
         left: 8px;
         right: 8px;
-        top: 108px;
+        top: calc(104px + env(safe-area-inset-top));
     }
 
     .dash-topbar .topbar-left {
