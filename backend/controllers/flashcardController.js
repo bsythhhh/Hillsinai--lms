@@ -1,4 +1,5 @@
 const FlashcardDeck = require("../models/FlashcardDeck");
+const FlashcardProgress = require("../models/FlashcardProgress");
 const Quiz = require("../models/Quiz");
 const { canTeacherAccessSubject, canTeacherAccessYear } = require("../utils/teacherScope");
 const { generateAiReply } = require("../utils/aiService");
@@ -295,18 +296,50 @@ async function generateAiFlashcards(req, res, next) {
   }
 }
 
-// ---------- FUTURE STUDENT DATA-ONLY ENDPOINTS ----------
+// ---------- STUDENT PORTAL FLASHCARD ENDPOINTS ----------
 async function getPublishedStudentDecks(req, res, next) {
   try {
+    const studentId = req.user.studentId || req.user.campusId;
     const studentYear = req.user.years?.[0] || "1st Year";
-    const decks = await FlashcardDeck.find({
+    const { subject = "all" } = req.query;
+    const query = {
       status: "published",
       targetYears: studentYear
-    })
+    };
+    if (subject && subject !== "all") query.subject = subject;
+
+    const decks = await FlashcardDeck.find(query)
       .select("title subject topic description targetYears teacherName difficulty cards publishedAt createdAt")
       .sort({ publishedAt: -1, createdAt: -1 })
       .lean();
-    res.json({ success: true, count: decks.length, data: decks });
+
+    const deckIds = decks.map((d) => d._id);
+    const progresses = await FlashcardProgress.find({ studentId, deckId: { $in: deckIds } }).lean();
+    const progMap = new Map(progresses.map((p) => [String(p.deckId), p]));
+
+    const enriched = decks.map((d) => {
+      const prog = progMap.get(String(d._id));
+      const totalCards = (d.cards || []).length;
+      const knownCount = prog?.knownCount || 0;
+      const practiceCount = prog?.practiceCount || 0;
+      const studiedCount = prog?.cardStatuses?.length || 0;
+      const progressPct = totalCards > 0 ? Math.min(100, Math.round((knownCount / totalCards) * 100)) : 0;
+      return {
+        ...d,
+        myProgress: {
+          knownCount,
+          practiceCount,
+          studiedCount,
+          totalCards,
+          progressPct,
+          cardStatuses: prog?.cardStatuses || [],
+          completedAt: prog?.completedAt || null,
+          lastStudiedAt: prog?.lastStudiedAt || null
+        }
+      };
+    });
+
+    res.json({ success: true, count: enriched.length, data: enriched });
   } catch (error) {
     next(error);
   }
@@ -314,6 +347,7 @@ async function getPublishedStudentDecks(req, res, next) {
 
 async function getPublishedStudentDeckById(req, res, next) {
   try {
+    const studentId = req.user.studentId || req.user.campusId;
     const studentYear = req.user.years?.[0] || "1st Year";
     const deck = await FlashcardDeck.findOne({
       _id: req.params.id,
@@ -323,7 +357,104 @@ async function getPublishedStudentDeckById(req, res, next) {
       .select("title subject topic description targetYears teacherName difficulty cards publishedAt createdAt")
       .lean();
     if (!deck) return res.status(404).json({ success: false, message: "Published flashcard deck not found" });
-    res.json({ success: true, data: deck });
+
+    const prog = await FlashcardProgress.findOne({ studentId, deckId: deck._id }).lean();
+    const totalCards = (deck.cards || []).length;
+    const knownCount = prog?.knownCount || 0;
+    const practiceCount = prog?.practiceCount || 0;
+    res.json({
+      success: true,
+      data: {
+        ...deck,
+        myProgress: {
+          knownCount,
+          practiceCount,
+          studiedCount: prog?.cardStatuses?.length || 0,
+          totalCards,
+          progressPct: totalCards > 0 ? Math.min(100, Math.round((knownCount / totalCards) * 100)) : 0,
+          cardStatuses: prog?.cardStatuses || [],
+          completedAt: prog?.completedAt || null
+        }
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function saveStudentFlashcardProgress(req, res, next) {
+  try {
+    const studentId = req.user.studentId || req.user.campusId;
+    const studentYear = req.user.years?.[0] || "1st Year";
+    const deck = await FlashcardDeck.findOne({
+      _id: req.params.id,
+      status: "published",
+      targetYears: studentYear
+    }).lean();
+
+    if (!deck) {
+      return res.status(404).json({ success: false, message: "Published flashcard deck not found" });
+    }
+
+    const { cardId, status, cardStatuses: batchStatuses } = req.body || {};
+    let prog = await FlashcardProgress.findOne({ studentId, deckId: deck._id });
+    if (!prog) {
+      prog = new FlashcardProgress({
+        userId: req.user._id,
+        studentId,
+        deckId: deck._id,
+        cardStatuses: []
+      });
+    }
+
+    const statusMap = new Map((prog.cardStatuses || []).map((c) => [String(c.cardId), c.status]));
+    const validCardIds = new Set((deck.cards || []).map((c) => String(c._id)));
+
+    if (Array.isArray(batchStatuses)) {
+      for (const item of batchStatuses) {
+        if (validCardIds.has(String(item.cardId)) && ["known", "practice"].includes(item.status)) {
+          statusMap.set(String(item.cardId), item.status);
+        }
+      }
+    } else if (cardId && ["known", "practice"].includes(status)) {
+      if (!validCardIds.has(String(cardId))) {
+        return res.status(400).json({ success: false, message: "Invalid flashcard ID for this deck" });
+      }
+      statusMap.set(String(cardId), status);
+    } else {
+      return res.status(400).json({ success: false, message: "Valid cardId and status ('known' or 'practice') are required" });
+    }
+
+    const nextStatuses = Array.from(statusMap.entries())
+      .filter(([cid]) => validCardIds.has(cid))
+      .map(([cid, st]) => ({ cardId: cid, status: st }));
+
+    const knownCount = nextStatuses.filter((c) => c.status === "known").length;
+    const practiceCount = nextStatuses.filter((c) => c.status === "practice").length;
+    const totalCards = (deck.cards || []).length;
+
+    prog.cardStatuses = nextStatuses;
+    prog.knownCount = knownCount;
+    prog.practiceCount = practiceCount;
+    prog.lastStudiedAt = new Date();
+    if (totalCards > 0 && nextStatuses.length >= totalCards && !prog.completedAt) {
+      prog.completedAt = new Date();
+    }
+
+    await prog.save();
+
+    res.json({
+      success: true,
+      data: {
+        knownCount,
+        practiceCount,
+        studiedCount: nextStatuses.length,
+        totalCards,
+        progressPct: totalCards > 0 ? Math.min(100, Math.round((knownCount / totalCards) * 100)) : 0,
+        cardStatuses: nextStatuses,
+        completedAt: prog.completedAt
+      }
+    });
   } catch (error) {
     next(error);
   }
@@ -337,5 +468,6 @@ module.exports = {
   deleteTeacherDeck,
   generateAiFlashcards,
   getPublishedStudentDecks,
-  getPublishedStudentDeckById
+  getPublishedStudentDeckById,
+  saveStudentFlashcardProgress
 };

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Edit3, Eye, Globe, Layers, Loader2, Plus, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Edit3, Eye, FileText, Globe, Layers, Loader2, Plus, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
+import KpiCard from "../../components/KpiCard";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
 
@@ -259,32 +260,43 @@ export default function TeacherFlashcardsPanel({ showToast }) {
   };
 
   const activePreviewCard = previewDeck?.cards?.[previewIdx] || null;
+  const totalDecks = decks.length;
+  const publishedDecks = decks.filter((d) => d.status === "published").length;
+  const draftDecks = totalDecks - publishedDecks;
+  const totalFlashcards = decks.reduce((sum, d) => sum + (d.cards?.length || 0), 0);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="card-box-head" style={{ marginBottom: 0 }}>
         <div>
           <h2 style={{ fontSize: 20, color: "#1b261d" }}>Flashcard Management</h2>
-          <p style={{ fontSize: 13, color: "#5b705d" }}>Create, review, preview, and publish subject flashcards for your classes</p>
+          <p style={{ fontSize: 13, color: "#5b705d" }}>Create flashcards manually or generate with AI, then preview and publish to your classes</p>
         </div>
         <div className="btn-group">
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => setAiOpen(true)}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <Sparkles size={15} /> AI Flashcard Generator
-          </button>
           <button
             type="button"
             className="btn-soft"
             onClick={openCreateModal}
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
-            <Plus size={15} /> Create Deck
+            <Plus size={15} /> Create Manually
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setAiOpen(true)}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <Sparkles size={15} /> Generate with AI
           </button>
         </div>
+      </div>
+
+      <div className="kpi-grid">
+        <KpiCard label="Total Decks Created" value={totalDecks} subtext="Across your subjects" iconComponent={Layers} />
+        <KpiCard label="Published Decks" value={publishedDecks} subtext="Visible to students" iconComponent={Globe} />
+        <KpiCard label="Draft Decks" value={draftDecks} subtext="Private until published" iconComponent={FileText} />
+        <KpiCard label="Total Flashcards" value={totalFlashcards} subtext="Study Q&A cards" iconComponent={BookOpen} />
       </div>
 
       <div className="card-box" style={{ padding: "14px 16px" }}>

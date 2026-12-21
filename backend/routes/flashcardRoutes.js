@@ -7,7 +7,8 @@ const {
   deleteTeacherDeck,
   generateAiFlashcards,
   getPublishedStudentDecks,
-  getPublishedStudentDeckById
+  getPublishedStudentDeckById,
+  saveStudentFlashcardProgress
 } = require("../controllers/flashcardController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
@@ -21,8 +22,9 @@ router.patch("/flashcards/teacher/decks/:id/publish", protect, authorize("teache
 router.delete("/flashcards/teacher/decks/:id", protect, authorize("teacher"), deleteTeacherDeck);
 router.post("/flashcards/teacher/ai-generate", protect, authorize("teacher"), generateAiFlashcards);
 
-// Student Data-Only Access (published & assigned decks only)
+// Student Portal — Flashcards & Progress
 router.get("/flashcards/student/decks", protect, authorize("student"), getPublishedStudentDecks);
 router.get("/flashcards/student/decks/:id", protect, authorize("student"), getPublishedStudentDeckById);
+router.post("/flashcards/student/decks/:id/progress", protect, authorize("student"), saveStudentFlashcardProgress);
 
 module.exports = router;

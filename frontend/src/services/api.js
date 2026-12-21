@@ -256,6 +256,9 @@ export const api = {
   togglePublishFlashcardDeck: (id, status) => apiClient.patch(`/flashcards/teacher/decks/${id}/publish`, { status }).then((r) => r.data),
   deleteTeacherFlashcardDeck: (id) => apiClient.delete(`/flashcards/teacher/decks/${id}`).then((r) => r.data),
   generateAiFlashcards: (payload) => apiClient.post("/flashcards/teacher/ai-generate", payload, { timeout: 60000 }).then((r) => r.data),
+  getStudentFlashcardDecks: (params) => apiClient.get("/flashcards/student/decks", { params }).then((r) => r.data),
+  getStudentFlashcardDeck: (id) => apiClient.get(`/flashcards/student/decks/${id}`).then((r) => r.data),
+  saveStudentFlashcardProgress: (id, payload) => apiClient.post(`/flashcards/student/decks/${id}/progress`, payload).then((r) => r.data),
 
   // Module Test Management, Student Submissions & Monitoring
   getTeacherModuleTests: (params) => apiClient.get("/module-tests/teacher", { params }).then((r) => r.data),
