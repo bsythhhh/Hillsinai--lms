@@ -61,4 +61,19 @@ const uploadMediaMemory = multer({
   }
 });
 
-module.exports = { uploadMaterial, uploadMediaMemory, uploadDir };
+const uploadPdfMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const isPdfMime = file.mimetype === "application/pdf";
+    const isPdfExt = /\.pdf$/i.test(file.originalname || "");
+    if (isPdfMime || isPdfExt) {
+      return cb(null, true);
+    }
+    const err = new Error("Only PDF files (.pdf) are allowed.");
+    err.statusCode = 400;
+    return cb(err);
+  }
+});
+
+module.exports = { uploadMaterial, uploadMediaMemory, uploadPdfMemory, uploadDir };

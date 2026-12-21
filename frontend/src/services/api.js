@@ -255,7 +255,36 @@ export const api = {
   updateTeacherFlashcardDeck: (id, payload) => apiClient.put(`/flashcards/teacher/decks/${id}`, payload).then((r) => r.data),
   togglePublishFlashcardDeck: (id, status) => apiClient.patch(`/flashcards/teacher/decks/${id}/publish`, { status }).then((r) => r.data),
   deleteTeacherFlashcardDeck: (id) => apiClient.delete(`/flashcards/teacher/decks/${id}`).then((r) => r.data),
-  generateAiFlashcards: (payload) => apiClient.post("/flashcards/teacher/ai-generate", payload, { timeout: 60000 }).then((r) => r.data)
+  generateAiFlashcards: (payload) => apiClient.post("/flashcards/teacher/ai-generate", payload, { timeout: 60000 }).then((r) => r.data),
+
+  // Module Test Management, Student Submissions & Monitoring
+  getTeacherModuleTests: (params) => apiClient.get("/module-tests/teacher", { params }).then((r) => r.data),
+  createModuleTest: (formData, onUploadProgress) =>
+    apiClient.post("/module-tests", formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data),
+  updateModuleTest: (id, formData, onUploadProgress) =>
+    apiClient.put(`/module-tests/${id}`, formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data),
+  togglePublishModuleTest: (id, status) => apiClient.patch(`/module-tests/${id}/publish`, { status }).then((r) => r.data),
+  deleteModuleTest: (id) => apiClient.delete(`/module-tests/${id}`).then((r) => r.data),
+  getModuleTestSubmissions: (id) => apiClient.get(`/module-tests/${id}/submissions`).then((r) => r.data),
+  reviewModuleTestSubmission: (id, studentId, payload) =>
+    apiClient.patch(`/module-tests/${id}/submissions/${encodeURIComponent(studentId)}/review`, payload).then((r) => r.data),
+  sendModuleTestReminders: (id) => apiClient.post(`/module-tests/${id}/remind`).then((r) => r.data),
+  getStudentModuleTests: (params) => apiClient.get("/module-tests/student", { params }).then((r) => r.data),
+  submitStudentModuleTest: (id, formData, onUploadProgress) =>
+    apiClient.post(`/module-tests/${id}/submit`, formData, { timeout: TIMEOUT_UPLOAD, onUploadProgress }).then((r) => r.data),
+  getModuleTestMonitoring: (params) => apiClient.get("/module-tests/monitor", { params }).then((r) => r.data),
+  getModuleTestMonitoringDetails: (id) => apiClient.get(`/module-tests/${id}/monitor-details`).then((r) => r.data),
+  getModuleTestQuestionPaperBlob: (id, download = false) =>
+    apiClient
+      .get(`/module-tests/${id}/question-paper${download ? "?download=1" : ""}`, { responseType: "blob", timeout: TIMEOUT_UPLOAD })
+      .then((r) => r.data),
+  getModuleTestSubmissionBlob: (id, studentId, download = false) =>
+    apiClient
+      .get(`/module-tests/${id}/submissions/${encodeURIComponent(studentId)}/pdf${download ? "?download=1" : ""}`, {
+        responseType: "blob",
+        timeout: TIMEOUT_UPLOAD
+      })
+      .then((r) => r.data)
 };
 
 export default apiClient;

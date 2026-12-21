@@ -63,6 +63,9 @@ import TeacherAiPanel from "./TeacherAiPanel";
 import StudentAnalyticsPanel from "./StudentAnalyticsPanel";
 import TeacherAnalyticsPanel from "./TeacherAnalyticsPanel";
 import TeacherFlashcardsPanel from "./TeacherFlashcardsPanel";
+import TeacherModuleTestsPanel from "./TeacherModuleTestsPanel";
+import StudentModuleTestsPanel from "./StudentModuleTestsPanel";
+import ModuleTestMonitorPanel from "./ModuleTestMonitorPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -85,6 +88,9 @@ const NAV_ITEMS = [
   { id: "flashcards", label: "Flashcard Management", category: "Academics", icon: Layers, roles: ["teacher"] },
   { id: "quizzes", label: "Quizzes & Tests", category: "Academics", icon: Timer, roles: ["teacher", "student"] },
   { id: "exams", label: "Exams & Results", category: "Academics", icon: Award, roles: ["admin", "teacher", "student"] },
+  { id: "module-tests", label: "Module Test Management", category: "Academics", icon: FilePenLine, roles: ["teacher"] },
+  { id: "module-test", label: "Module Test", category: "Academics", icon: FilePenLine, roles: ["student"] },
+  { id: "module-test-monitoring", label: "Module Test Monitoring", category: "Operations", icon: ClipboardCheck, roles: ["admin", "coordinator"] },
   { id: "fees", label: "Fee Management", category: "Operations", icon: Wallet, roles: ["admin", "finance", "faculty", "student"] },
   { id: "events", label: "Events & Notices", category: "Engagement", icon: Megaphone, roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
   { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },
@@ -810,6 +816,9 @@ export default function PortalLayout() {
               {currentTab === "flashcards" && <TeacherFlashcardsPanel showToast={showToast} />}
               {currentTab === "quizzes" && <QuizzesPanel showToast={showToast} />}
               {currentTab === "exams" && <ExamsPanel showToast={showToast} />}
+              {currentTab === "module-tests" && <TeacherModuleTestsPanel showToast={showToast} />}
+              {currentTab === "module-test" && <StudentModuleTestsPanel showToast={showToast} />}
+              {currentTab === "module-test-monitoring" && <ModuleTestMonitorPanel showToast={showToast} />}
               {currentTab === "fees" && <FeesPanel showToast={showToast} />}
               {currentTab === "events" && <EventsPanel showToast={showToast} />}
               {currentTab === "gallery" && <GalleryPanel showToast={showToast} />}
