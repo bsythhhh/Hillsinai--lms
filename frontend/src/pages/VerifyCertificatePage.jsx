@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { CheckCircle2, XCircle, AlertTriangle, Award } from "lucide-react";
 import { api } from "../services/api";
+import "../styles/dashboard.css";
 
 export default function VerifyCertificatePage() {
   const { certificateId } = useParams();
@@ -29,51 +30,46 @@ export default function VerifyCertificatePage() {
   const isRevoked = status === "Revoked";
 
   return (
-    <div className="min-h-screen bg-[#F5F7F3] flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-white rounded-3xl border border-[#DCE3D7] shadow-sm p-6 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-[#E6ECE2] pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#1C241B] text-white flex items-center justify-center">
-              <Award className="w-5 h-5" />
+    <div style={{ minHeight: "100vh", background: "#f5f7f3", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="card-box" style={{ width: "100%", maxWidth: 520, padding: 28, display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 14, borderBottom: "1px solid #e6ece2" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 12, background: "#1c241b", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Award size={20} />
             </div>
             <div>
-              <div className="text-sm font-bold text-[#141E14]">HILLSINAI</div>
-              <div className="text-xs text-[#6B7666]">Certificate Verification</div>
+              <div style={{ fontWeight: 700, fontSize: 15, color: "#141e14" }}>HILLSINAI</div>
+              <div style={{ fontSize: 12, color: "#5b705d" }}>Certificate Verification</div>
             </div>
           </div>
-          <Link to="/" className="text-xs font-semibold text-[#5B7056] hover:underline">
-            Home
-          </Link>
+          <Link to="/" className="btn-soft" style={{ padding: "6px 12px", fontSize: 12.5 }}>Home</Link>
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-sm text-[#6B7666]">Verifying certificate...</div>
+          <div style={{ padding: "28px 0", textAlign: "center", color: "#5b705d", fontSize: 13.5 }}>Verifying certificate...</div>
         ) : error ? (
-          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-3">
-            <XCircle className="w-5 h-5 shrink-0" />
+          <div style={{ padding: 14, borderRadius: 12, background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: 13.5, display: "flex", alignItems: "center", gap: 10 }}>
+            <XCircle size={18} />
             <span>{error}</span>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div
-              className={`p-4 rounded-2xl border flex items-center gap-3 ${
-                isVerified
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : isRevoked
-                  ? "bg-red-50 border-red-200 text-red-800"
-                  : "bg-amber-50 border-amber-200 text-amber-800"
-              }`}
+              style={{
+                padding: 14,
+                borderRadius: 12,
+                border: `1px solid ${isVerified ? "#a7f3d0" : isRevoked ? "#fecaca" : "#fde68a"}`,
+                background: isVerified ? "#ecfdf5" : isRevoked ? "#fef2f2" : "#fffbeb",
+                color: isVerified ? "#065f46" : isRevoked ? "#991b1b" : "#92400e",
+                display: "flex",
+                alignItems: "center",
+                gap: 12
+              }}
             >
-              {isVerified ? (
-                <CheckCircle2 className="w-6 h-6 shrink-0" />
-              ) : isRevoked ? (
-                <XCircle className="w-6 h-6 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-6 h-6 shrink-0" />
-              )}
+              {isVerified ? <CheckCircle2 size={22} /> : isRevoked ? <XCircle size={22} /> : <AlertTriangle size={22} />}
               <div>
-                <div className="font-bold text-sm">Status: {status}</div>
-                <div className="text-xs opacity-90">
+                <div style={{ fontWeight: 700, fontSize: 14 }}>Status: {status}</div>
+                <div style={{ fontSize: 12 }}>
                   {isVerified
                     ? "This certificate is authentic and officially published by Hillsinai."
                     : isRevoked
@@ -84,41 +80,37 @@ export default function VerifyCertificatePage() {
             </div>
 
             {data?.certificateId && (
-              <div className="bg-[#FAFBF9] rounded-2xl border border-[#E6ECE2] p-4 space-y-2.5 text-sm">
-                <div className="flex justify-between gap-4">
-                  <span className="text-[#6B7666]">Certificate ID</span>
-                  <span className="font-mono font-semibold text-[#141E14]">{data.certificateId}</span>
+              <div style={{ background: "#fafbf9", border: "1px solid #e6ece2", borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 10, fontSize: 13.5 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ color: "#5b705d" }}>Certificate ID</span>
+                  <strong style={{ fontFamily: "monospace", color: "#141e14" }}>{data.certificateId}</strong>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-[#6B7666]">Recipient</span>
-                  <span className="font-semibold text-[#141E14]">{data.studentName}</span>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ color: "#5b705d" }}>Recipient</span>
+                  <strong style={{ color: "#141e14" }}>{data.studentName}</strong>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-[#6B7666]">Title</span>
-                  <span className="font-semibold text-[#141E14] text-right">{data.title}</span>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ color: "#5b705d" }}>Title</span>
+                  <strong style={{ color: "#141e14", textAlign: "right" }}>{data.title}</strong>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-[#6B7666]">Type</span>
-                  <span className="text-[#141E14]">{data.certificateType}</span>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ color: "#5b705d" }}>Type</span>
+                  <span>{data.certificateType}</span>
                 </div>
                 {data.courseName && (
-                  <div className="flex justify-between gap-4">
-                    <span className="text-[#6B7666]">Programme</span>
-                    <span className="text-[#141E14] text-right">{data.courseName}</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ color: "#5b705d" }}>Programme</span>
+                    <span style={{ textAlign: "right" }}>{data.courseName}</span>
                   </div>
                 )}
-                <div className="flex justify-between gap-4">
-                  <span className="text-[#6B7666]">Issue Date</span>
-                  <span className="text-[#141E14]">
-                    {data.issueDate ? new Date(data.issueDate).toLocaleDateString() : "—"}
-                  </span>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ color: "#5b705d" }}>Issue Date</span>
+                  <span>{data.issueDate ? new Date(data.issueDate).toLocaleDateString() : "—"}</span>
                 </div>
                 {data.validUntil && (
-                  <div className="flex justify-between gap-4">
-                    <span className="text-[#6B7666]">Valid Until</span>
-                    <span className="text-[#141E14]">
-                      {new Date(data.validUntil).toLocaleDateString()}
-                    </span>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ color: "#5b705d" }}>Valid Until</span>
+                    <span>{new Date(data.validUntil).toLocaleDateString()}</span>
                   </div>
                 )}
               </div>

@@ -150,6 +150,7 @@ export default function CertificatePortalDashboard() {
   const handleLogout = () => {
     localStorage.removeItem("hillsinai_jwt_token");
     localStorage.removeItem("hillsinai_issuer_user");
+    localStorage.removeItem("hillsinai_user");
     navigate("/certificate-portal/login", { replace: true });
   };
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Award, Download, Eye, QrCode, ExternalLink, FileText } from "lucide-react";
+import { Award, Download, Eye, QrCode, ExternalLink } from "lucide-react";
 import { api } from "../../services/api";
+import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 
 export default function StudentCertificatesPanel() {
   const [certs, setCerts] = useState([]);
@@ -19,7 +21,7 @@ export default function StudentCertificatesPanel() {
         const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
         setCerts(list);
       } catch (err) {
-        setError(err?.response?.data?.message || "Failed to load your certificates.");
+        setError(err?.response?.data?.message || err.message || "Failed to load your certificates.");
       } finally {
         setLoading(false);
       }
@@ -37,8 +39,9 @@ export default function StudentCertificatesPanel() {
     setPreviewLoading(true);
     setPreviewUrl("");
     try {
-      const blob = await api.getCertificatePdfBlob(cert._id, false);
-      setPreviewUrl(URL.createObjectURL(new Blob([blob], { type: "application/pdf" })));
+      const rawBlob = await api.getCertificatePdfBlob(cert._id, false);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      setPreviewUrl(URL.createObjectURL(pdfBlob));
     } catch {
       setError("Failed to open PDF preview.");
     } finally {
@@ -48,93 +51,80 @@ export default function StudentCertificatesPanel() {
 
   const downloadPdf = async (cert) => {
     try {
-      const blob = await api.getCertificatePdfBlob(cert._id, true);
-      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      const rawBlob = await api.getCertificatePdfBlob(cert._id, true);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${cert.certificateId || "certificate"}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
       setError("Failed to download PDF.");
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl sm:text-2xl font-bold text-[#141E14] flex items-center gap-2">
-          <Award className="w-6 h-6 text-[#5B7056]" />
-          My Certificates
-        </h2>
-        <p className="text-sm text-[#6B7666] mt-1">
-          View, download, and verify your official Hillsinai certificates.
-        </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="card-box">
+        <div className="card-box-head" style={{ marginBottom: 0 }}>
+          <div>
+            <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Award size={20} color="#344535" />
+              My Certificates
+            </h3>
+            <p>View, download, and verify your official Hillsinai certificates.</p>
+          </div>
+        </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+        <div className="card-box" style={{ background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c", fontSize: 13.5 }}>
+          {error}
+        </div>
       )}
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-[#DCE3D7] p-12 text-center text-sm text-[#6B7666]">
+        <div className="card-box" style={{ padding: 36, textAlign: "center", color: "#5b705d" }}>
           Loading your certificates...
         </div>
       ) : certs.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#DCE3D7] p-12 text-center space-y-2">
-          <Award className="w-10 h-10 text-[#9AA696] mx-auto" />
-          <div className="font-semibold text-[#141E14]">No Published Certificates Yet</div>
-          <p className="text-sm text-[#6B7666]">
-            Approved certificates issued to you will appear here automatically.
-          </p>
+        <div className="card-box">
+          <EmptyState
+            iconComponent={Award}
+            title="No Published Certificates Yet"
+            description="Approved certificates issued to you will appear here automatically."
+          />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 16 }}>
           {certs.map((cert) => (
-            <div
-              key={cert._id}
-              className="bg-white rounded-2xl border border-[#DCE3D7] p-5 flex flex-col justify-between gap-4 shadow-sm"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#E7ECE3] text-[#1C241B]">
-                    {cert.certificateId}
-                  </span>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    Verified & Published
-                  </span>
+            <div key={cert._id} className="card-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span className="badge badge-sage" style={{ fontFamily: "monospace" }}>{cert.certificateId}</span>
+                  <span className="badge badge-success">Verified &amp; Published</span>
                 </div>
-                <h3 className="text-lg font-bold text-[#141E14]">{cert.title}</h3>
-                <div className="text-xs font-medium text-[#5B7056]">{cert.certificateType}</div>
-                {cert.courseName && (
-                  <p className="text-sm text-[#4E5A4A]">Course / Programme: {cert.courseName}</p>
-                )}
-                <p className="text-xs text-[#6B7666]">
-                  Issued on: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"}
+                <strong style={{ fontSize: 16.5, color: "#141e14" }}>{cert.title}</strong>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#5b7056" }}>{cert.certificateType}</div>
+                {cert.courseName && <div style={{ fontSize: 13.5, color: "#344535" }}>Programme: {cert.courseName}</div>}
+                <div style={{ fontSize: 12, color: "#5b705d" }}>
+                  Issued: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"}
                   {cert.validUntil ? ` · Valid until: ${new Date(cert.validUntil).toLocaleDateString()}` : ""}
-                </p>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F0F3ED]">
-                <button
-                  onClick={() => openPreview(cert)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DCE3D7] text-xs font-semibold text-[#141E14] hover:bg-[#F5F7F3]"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 10, borderTop: "1px solid #eef2ec" }}>
+                <button type="button" className="btn-soft" onClick={() => openPreview(cert)}>
+                  <Eye size={14} /> <span>Preview</span>
                 </button>
-                <button
-                  onClick={() => downloadPdf(cert)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C241B] text-white text-xs font-semibold hover:bg-[#2A3528]"
-                >
-                  <Download className="w-3.5 h-3.5" /> Download PDF
+                <button type="button" className="btn-primary" onClick={() => downloadPdf(cert)}>
+                  <Download size={14} /> <span>Download PDF</span>
                 </button>
-                <button
-                  onClick={() => setQrCert(cert)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DCE3D7] text-xs font-semibold text-[#141E14] hover:bg-[#F5F7F3]"
-                >
-                  <QrCode className="w-3.5 h-3.5" /> QR Code
+                <button type="button" className="btn-soft" onClick={() => setQrCert(cert)}>
+                  <QrCode size={14} /> <span>QR Code</span>
                 </button>
               </div>
             </div>
@@ -142,63 +132,36 @@ export default function StudentCertificatesPanel() {
         </div>
       )}
 
-      {previewCert && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#DCE3D7] flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-[#141E14]">
-                <FileText className="w-5 h-5 text-[#5B7056]" />
-                {previewCert.title}
-              </div>
-              <button
-                onClick={() => setPreviewCert(null)}
-                className="px-3 py-1 rounded-lg text-sm font-semibold text-[#6B7666] hover:bg-[#F5F7F3]"
-              >
-                Close
-              </button>
-            </div>
-            <div className="flex-1 min-h-[460px] bg-[#F5F7F3] flex items-center justify-center">
-              {previewLoading ? (
-                <div className="text-sm text-[#6B7666]">Loading certificate PDF...</div>
-              ) : previewUrl ? (
-                <iframe title="Student Certificate PDF" src={previewUrl} className="w-full h-[70vh] border-0" />
-              ) : (
-                <div className="text-sm text-red-600">Unable to display PDF.</div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal open={Boolean(previewCert)} onClose={() => setPreviewCert(null)} title={previewCert?.title || "Certificate PDF"} wide>
+        {previewLoading ? (
+          <div style={{ padding: 40, textAlign: "center", color: "#5b705d" }}>Loading certificate PDF...</div>
+        ) : previewUrl ? (
+          <iframe title="Student Certificate PDF" src={previewUrl} style={{ width: "100%", height: "72vh", border: "none", borderRadius: 10 }} />
+        ) : (
+          <div style={{ padding: 24, color: "#b91c1c" }}>Unable to display PDF.</div>
+        )}
+      </Modal>
 
-      {qrCert && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 text-center space-y-4">
-            <h3 className="font-bold text-[#141E14]">Certificate Verification QR</h3>
-            <p className="text-xs text-[#6B7666]">{qrCert.certificateId}</p>
+      <Modal open={Boolean(qrCert)} onClose={() => setQrCert(null)} title="Certificate Verification QR">
+        {qrCert && (
+          <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+            <div style={{ fontSize: 13, color: "#5b705d", fontFamily: "monospace" }}>{qrCert.certificateId}</div>
             {qrCert.qrDataUrl ? (
-              <img src={qrCert.qrDataUrl} alt="Verification QR" className="w-48 h-48 mx-auto rounded-xl border border-[#DCE3D7]" />
+              <img src={qrCert.qrDataUrl} alt="Verification QR" style={{ width: 190, height: 190, borderRadius: 12, border: "1px solid #dfe6dc" }} />
             ) : (
-              <div className="text-xs text-[#6B7666]">QR available inside PDF.</div>
+              <div style={{ fontSize: 12.5, color: "#5b705d" }}>QR available inside PDF.</div>
             )}
             <a
               href={`/verify-certificate/${qrCert.certificateId}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#5B7056] hover:underline"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "#344535" }}
             >
-              Open Verification Page <ExternalLink className="w-3.5 h-3.5" />
+              Open Verification Page <ExternalLink size={14} />
             </a>
-            <div>
-              <button
-                onClick={() => setQrCert(null)}
-                className="w-full py-2 rounded-xl bg-[#1C241B] text-white text-xs font-semibold"
-              >
-                Close
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

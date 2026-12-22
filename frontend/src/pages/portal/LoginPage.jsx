@@ -5,7 +5,7 @@ import { api } from "../../services/api";
 import "../../styles/dashboard.css";
 
 export default function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -18,6 +18,12 @@ export default function LoginPage() {
   }, []);
 
   if (isAuthenticated) {
+    if (user?.role === "issuer") {
+      try {
+        localStorage.setItem("hillsinai_issuer_user", JSON.stringify(user));
+      } catch {}
+      return <Navigate to="/certificate-portal" replace />;
+    }
     return <Navigate to="/portal" replace />;
   }
 
@@ -30,8 +36,13 @@ export default function LoginPage() {
     setSubmitting(true);
     setError("");
     try {
-      await login(identifier.trim(), password.trim());
-      navigate("/portal", { replace: true });
+      const loggedUser = await login(identifier.trim(), password.trim());
+      if (loggedUser?.role === "issuer") {
+        localStorage.setItem("hillsinai_issuer_user", JSON.stringify(loggedUser));
+        navigate("/certificate-portal", { replace: true });
+      } else {
+        navigate("/portal", { replace: true });
+      }
     } catch (err) {
       setError(err.message || "Invalid Campus ID or password.");
     } finally {

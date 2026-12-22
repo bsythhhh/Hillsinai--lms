@@ -1,9 +1,22 @@
-import React, { useEffect, useState } from "react";
-import { Award, CheckCircle2, XCircle, AlertCircle, Eye, Download, RefreshCw, FileText } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Award, CheckCircle2, XCircle, AlertCircle, Eye, Download, RefreshCw, Search, Clock, FileCheck2 } from "lucide-react";
 import { api } from "../../services/api";
+import KpiCard from "../../components/KpiCard";
+import Modal from "../../components/Modal";
+import EmptyState from "../../components/EmptyState";
 
 const STATUS_TABS = ["Pending Approval", "Approved", "Published", "Changes Requested", "Rejected", "All"];
 const isPendingStatus = (status) => status === "PENDING_APPROVAL" || status === "Pending Approval";
+
+const STATUS_BADGE = {
+  PENDING_APPROVAL: "badge-warn",
+  "Pending Approval": "badge-warn",
+  "Changes Requested": "badge-warn",
+  Approved: "badge-info",
+  Published: "badge-success",
+  Rejected: "badge-danger",
+  Revoked: "badge-danger"
+};
 
 export default function CoordinatorCertificatesPanel() {
   const [certs, setCerts] = useState([]);
@@ -26,7 +39,7 @@ export default function CoordinatorCertificatesPanel() {
       const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
       setCerts(list);
     } catch (err) {
-      setMessage({ type: "error", text: err?.response?.data?.message || "Failed to load certificates." });
+      setMessage({ type: "error", text: err?.response?.data?.message || err.message || "Failed to load certificates." });
     } finally {
       setLoading(false);
     }
@@ -47,10 +60,10 @@ export default function CoordinatorCertificatesPanel() {
     setPreviewLoading(true);
     setPreviewUrl("");
     try {
-      const blob = await api.getCertificatePdfBlob(cert._id, false);
-      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
-      setPreviewUrl(url);
-    } catch (err) {
+      const rawBlob = await api.getCertificatePdfBlob(cert._id, false);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      setPreviewUrl(URL.createObjectURL(pdfBlob));
+    } catch {
       setMessage({ type: "error", text: "Could not load PDF preview." });
     } finally {
       setPreviewLoading(false);
@@ -59,15 +72,16 @@ export default function CoordinatorCertificatesPanel() {
 
   const downloadPdf = async (cert) => {
     try {
-      const blob = await api.getCertificatePdfBlob(cert._id, true);
-      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      const rawBlob = await api.getCertificatePdfBlob(cert._id, true);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${cert.certificateId || "certificate"}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
       setMessage({ type: "error", text: "Failed to download PDF." });
     }
@@ -86,7 +100,7 @@ export default function CoordinatorCertificatesPanel() {
       });
       await loadCertificates();
     } catch (err) {
-      setMessage({ type: "error", text: err?.response?.data?.message || "Failed to approve certificate." });
+      setMessage({ type: "error", text: err?.response?.data?.message || err.message || "Failed to approve certificate." });
     } finally {
       setSubmitting(false);
     }
@@ -112,204 +126,198 @@ export default function CoordinatorCertificatesPanel() {
       setRemarks("");
       await loadCertificates();
     } catch (err) {
-      setMessage({ type: "error", text: err?.response?.data?.message || "Action failed." });
+      setMessage({ type: "error", text: err?.response?.data?.message || err.message || "Action failed." });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const counts = {
+  const counts = useMemo(() => ({
     pending: certs.filter((c) => isPendingStatus(c.status)).length,
     approved: certs.filter((c) => c.status === "Approved" || c.status === "Published").length,
-    rejected: certs.filter((c) => c.status === "Rejected" || c.status === "Changes Requested").length,
-  };
+    rejected: certs.filter((c) => c.status === "Rejected" || c.status === "Changes Requested").length
+  }), [certs]);
 
-  const filtered = certs.filter((c) => {
-    const matchesStatus =
-      filterStatus === "All" ||
-      (filterStatus === "Pending Approval" ? isPendingStatus(c.status) : c.status === filterStatus);
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      (c.studentName || "").toLowerCase().includes(q) ||
-      (c.studentId || "").toLowerCase().includes(q) ||
-      (c.certificateId || "").toLowerCase().includes(q) ||
-      (c.title || "").toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
-  });
+    return certs.filter((c) => {
+      const matchesStatus =
+        filterStatus === "All" ||
+        (filterStatus === "Pending Approval" ? isPendingStatus(c.status) : c.status === filterStatus);
+      const matchesSearch =
+        !q ||
+        (c.studentName || "").toLowerCase().includes(q) ||
+        (c.studentId || "").toLowerCase().includes(q) ||
+        (c.certificateId || "").toLowerCase().includes(q) ||
+        (c.title || "").toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [certs, filterStatus, search]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#141E14] flex items-center gap-2">
-            <Award className="w-6 h-6 text-[#5B7056]" />
-            Certificate Approval
-          </h2>
-          <p className="text-sm text-[#6B7666] mt-1">
-            Review, verify, approve, or request corrections for certificates submitted by the Issuing Portal.
-          </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="card-box">
+        <div className="card-box-head" style={{ marginBottom: 0 }}>
+          <div>
+            <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Award size={20} color="#344535" />
+              Certificate Approval
+            </h3>
+            <p>Review, verify, approve, or request corrections for certificates submitted by the Issuing Portal.</p>
+          </div>
+          <button type="button" className="btn-soft" onClick={loadCertificates} disabled={loading}>
+            <RefreshCw size={15} />
+            <span>{loading ? "Loading..." : "Refresh"}</span>
+          </button>
         </div>
-        <button
-          onClick={loadCertificates}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#DCE3D7] bg-white text-sm font-semibold text-[#141E14] hover:bg-[#F5F7F3] transition"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
       </div>
 
       {message.text && (
         <div
-          className={`p-3.5 rounded-xl text-sm font-medium border ${
-            message.type === "error"
-              ? "bg-red-50 border-red-200 text-red-700"
-              : "bg-emerald-50 border-emerald-200 text-emerald-800"
-          }`}
+          className="card-box"
+          style={{
+            padding: "12px 16px",
+            background: message.type === "error" ? "#fef2f2" : "#ecfdf5",
+            borderColor: message.type === "error" ? "#fecaca" : "#a7f3d0",
+            color: message.type === "error" ? "#b91c1c" : "#065f46",
+            fontSize: 13.5,
+            fontWeight: 500
+          }}
         >
           {message.text}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-[#DCE3D7] p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#6B7666]">Pending Approval</div>
-          <div className="text-2xl font-bold text-amber-600 mt-1">{counts.pending}</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#DCE3D7] p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#6B7666]">Approved / Published</div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1">{counts.approved}</div>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#DCE3D7] p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#6B7666]">Rejected / Changes</div>
-          <div className="text-2xl font-bold text-red-600 mt-1">{counts.rejected}</div>
-        </div>
+      <div className="kpi-grid">
+        <KpiCard label="Pending Approval" value={counts.pending} subtext="Awaiting your review" iconComponent={Clock} />
+        <KpiCard label="Approved / Published" value={counts.approved} subtext="Verified certificates" iconComponent={FileCheck2} />
+        <KpiCard label="Rejected / Changes" value={counts.rejected} subtext="Returned to issuer" iconComponent={XCircle} />
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#DCE3D7] p-4 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+      <div className="card-box">
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab}
+                type="button"
+                className={filterStatus === tab ? "btn-primary" : "btn-soft"}
+                style={{ padding: "7px 14px", fontSize: 12.5 }}
                 onClick={() => setFilterStatus(tab)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                  filterStatus === tab
-                    ? "bg-[#1C241B] text-white"
-                    : "bg-[#F5F7F3] text-[#4E5A4A] hover:bg-[#E7ECE3]"
-                }`}
               >
                 {tab}
               </button>
             ))}
           </div>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search student, register no, or certificate ID..."
-            className="w-full lg:w-72 px-3.5 py-2 rounded-xl border border-[#DCE3D7] text-sm focus:outline-none focus:ring-2 focus:ring-[#5B7056]"
-          />
+
+          <div className="search-box" style={{ minWidth: 240, flex: "0 1 300px" }}>
+            <Search size={15} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student, register no, or ID..."
+            />
+          </div>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#6B7666]">Loading certificates...</div>
-        ) : filtered.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#6B7666]">
-            No certificates found under "{filterStatus}".
+          <div style={{ padding: "36px 0", textAlign: "center", color: "#5b705d", fontSize: 13.5 }}>
+            Loading certificates...
           </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            iconComponent={Award}
+            title={`No certificates under "${filterStatus}"`}
+            description="Certificates submitted by the Certificate Issuing Portal will appear here for review."
+          />
         ) : (
-          <div className="space-y-3">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {filtered.map((cert) => (
               <div
                 key={cert._id}
-                className="p-4 rounded-2xl border border-[#E6ECE2] bg-[#FAFBF9] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                style={{
+                  padding: 16,
+                  borderRadius: 14,
+                  border: "1px solid #dfe6dc",
+                  background: "#fafbf9",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 14
+                }}
               >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[#E7ECE3] text-[#1C241B]">
-                      {cert.certificateId}
-                    </span>
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                        cert.status === "Published" || cert.status === "Approved"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : isPendingStatus(cert.status)
-                          ? "bg-amber-100 text-amber-800"
-                          : cert.status === "Rejected" || cert.status === "Revoked"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-blue-100 text-blue-800"
-                      }`}
-                    >
+                <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 260, flex: "1 1 360px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                    <span className="badge badge-sage" style={{ fontFamily: "monospace" }}>{cert.certificateId}</span>
+                    <span className={`badge ${STATUS_BADGE[cert.status] || "badge-sage"}`}>
                       {isPendingStatus(cert.status) ? "Pending Approval" : cert.status}
                     </span>
-                    <span className="text-xs text-[#6B7666]">{cert.certificateType}</span>
+                    <span style={{ fontSize: 12, color: "#5b705d" }}>{cert.certificateType}</span>
                   </div>
-                  <h3 className="font-bold text-[#141E14] text-base">{cert.title}</h3>
-                  <p className="text-sm text-[#4E5A4A]">
-                    Student: <strong>{cert.studentName}</strong> ({cert.studentId}) &middot; {cert.dept || "N/A"} &middot; {cert.year || "N/A"}
-                  </p>
-                  <p className="text-xs text-[#6B7666]">
-                    Course: {cert.courseName || "—"} &middot; Issue Date:{" "}
-                    {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"} &middot; Issuer:{" "}
-                    {cert.issuerName || "Certificate Issuer"}
-                  </p>
-                  {cert.rejectionRemarks && (
-                    <p className="text-xs text-red-600 mt-1">Remarks: {cert.rejectionRemarks}</p>
+                  <strong style={{ fontSize: 15.5, color: "#141e14" }}>{cert.title}</strong>
+                  <div style={{ fontSize: 13.5, color: "#344535" }}>
+                    Student: <strong>{cert.studentName}</strong> ({cert.studentId}) · {cert.dept || "N/A"} · {cert.year || "N/A"}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#5b705d" }}>
+                    Course: {cert.courseName || "—"} · Issue Date: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"} · Issuer: {cert.issuerName || "Certificate Issuer"}
+                  </div>
+                  {(cert.rejectionRemarks || cert.changeRequestRemarks) && (
+                    <div style={{ fontSize: 12, color: "#b91c1c" }}>
+                      Remarks: {cert.rejectionRemarks || cert.changeRequestRemarks}
+                    </div>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => openPreview(cert)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DCE3D7] bg-white text-xs font-semibold text-[#141E14] hover:bg-[#F5F7F3]"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> Preview PDF
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <button type="button" className="btn-soft" onClick={() => openPreview(cert)}>
+                    <Eye size={14} /> <span>Preview PDF</span>
                   </button>
-                  <button
-                    onClick={() => downloadPdf(cert)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DCE3D7] bg-white text-xs font-semibold text-[#141E14] hover:bg-[#F5F7F3]"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download
+                  <button type="button" className="btn-soft" onClick={() => downloadPdf(cert)}>
+                    <Download size={14} /> <span>Download</span>
                   </button>
                   {isPendingStatus(cert.status) && (
                     <>
                       <button
+                        type="button"
+                        className="btn-primary"
                         disabled={submitting}
                         onClick={() => handleApprove(cert, false)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                        <CheckCircle2 size={14} /> <span>Approve</span>
                       </button>
                       <button
+                        type="button"
+                        className="btn-soft"
                         disabled={submitting}
                         onClick={() => handleApprove(cert, true)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C241B] text-white text-xs font-semibold hover:bg-[#2A3528] disabled:opacity-50"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve & Publish
+                        <CheckCircle2 size={14} /> <span>Approve &amp; Publish</span>
                       </button>
                       <button
+                        type="button"
+                        className="btn-soft"
                         disabled={submitting}
                         onClick={() => {
                           setActionCert(cert);
                           setActionType("changes");
                           setRemarks("");
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-50"
                       >
-                        <AlertCircle className="w-3.5 h-3.5" /> Request Changes
+                        <AlertCircle size={14} /> <span>Request Changes</span>
                       </button>
                       <button
+                        type="button"
+                        className="btn-danger"
                         disabled={submitting}
                         onClick={() => {
                           setActionCert(cert);
                           setActionType("reject");
                           setRemarks("");
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50"
                       >
-                        <XCircle className="w-3.5 h-3.5" /> Reject
+                        <XCircle size={14} /> <span>Reject</span>
                       </button>
                     </>
                   )}
@@ -320,75 +328,50 @@ export default function CoordinatorCertificatesPanel() {
         )}
       </div>
 
-      {previewCert && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#DCE3D7] flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-[#141E14]">
-                <FileText className="w-5 h-5 text-[#5B7056]" />
-                {previewCert.certificateId} — {previewCert.studentName}
-              </div>
-              <button
-                onClick={() => setPreviewCert(null)}
-                className="px-3 py-1 rounded-lg text-sm font-semibold text-[#6B7666] hover:bg-[#F5F7F3]"
-              >
-                Close
-              </button>
-            </div>
-            <div className="flex-1 min-h-[460px] bg-[#F5F7F3] flex items-center justify-center">
-              {previewLoading ? (
-                <div className="text-sm text-[#6B7666]">Loading PDF preview...</div>
-              ) : previewUrl ? (
-                <iframe title="Certificate PDF" src={previewUrl} className="w-full h-[70vh] border-0" />
-              ) : (
-                <div className="text-sm text-red-600">Preview unavailable.</div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={Boolean(previewCert)}
+        onClose={() => setPreviewCert(null)}
+        title={previewCert ? `${previewCert.certificateId} — ${previewCert.studentName}` : "Certificate PDF"}
+        wide
+      >
+        {previewLoading ? (
+          <div style={{ padding: 40, textAlign: "center", color: "#5b705d" }}>Loading PDF preview...</div>
+        ) : previewUrl ? (
+          <iframe title="Certificate PDF" src={previewUrl} style={{ width: "100%", height: "72vh", border: "none", borderRadius: 10 }} />
+        ) : (
+          <div style={{ padding: 24, color: "#b91c1c" }}>Preview unavailable.</div>
+        )}
+      </Modal>
 
-      {actionCert && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <form onSubmit={handleRemarksSubmit} className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
-            <h3 className="text-lg font-bold text-[#141E14]">
-              {actionType === "reject" ? "Reject Certificate" : "Request Corrections"}
-            </h3>
-            <p className="text-xs text-[#6B7666]">
+      <Modal
+        open={Boolean(actionCert)}
+        onClose={() => setActionCert(null)}
+        title={actionType === "reject" ? "Reject Certificate" : "Request Corrections"}
+      >
+        {actionCert && (
+          <form className="modal-form" onSubmit={handleRemarksSubmit}>
+            <p style={{ fontSize: 13, color: "#5b705d" }}>
               Certificate: <strong>{actionCert.certificateId}</strong> ({actionCert.studentName})
             </p>
             <div>
-              <label className="block text-xs font-semibold text-[#4E5A4A] mb-1">Remarks *</label>
+              <label>Remarks *</label>
               <textarea
                 rows={4}
                 required
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 placeholder="Explain why this certificate is rejected or what needs correction..."
-                className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3D7] text-sm focus:outline-none focus:ring-2 focus:ring-[#5B7056]"
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setActionCert(null)}
-                className="px-4 py-2 rounded-xl border border-[#DCE3D7] text-xs font-semibold text-[#4E5A4A]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold text-white ${
-                  actionType === "reject" ? "bg-red-600 hover:bg-red-700" : "bg-amber-600 hover:bg-amber-700"
-                }`}
-              >
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn-soft" onClick={() => setActionCert(null)}>Cancel</button>
+              <button type="submit" className={actionType === "reject" ? "btn-danger" : "btn-primary"} disabled={submitting}>
                 {submitting ? "Submitting..." : actionType === "reject" ? "Confirm Reject" : "Send Request"}
               </button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

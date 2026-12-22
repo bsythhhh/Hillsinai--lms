@@ -215,6 +215,12 @@ function getOrCreateDeviceInfo() {
 
 export default function PortalLayout() {
   const { user, logout } = useAuth();
+  if (user?.role === "issuer") {
+    try {
+      localStorage.setItem("hillsinai_issuer_user", JSON.stringify(user));
+    } catch {}
+    return <Navigate to="/certificate-portal" replace />;
+  }
   const [activeTab, setActiveTab] = useState(() => {
     const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     return params?.get("tab") || getDefaultTab(user?.role);
