@@ -29,6 +29,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!identifier.trim() || !password.trim()) {
       setError("Please enter both Campus ID and password.");
       return;

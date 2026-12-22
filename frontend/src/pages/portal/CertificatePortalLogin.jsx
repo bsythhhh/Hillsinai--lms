@@ -15,6 +15,10 @@ export default function CertificatePortalLogin() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    if (!username.trim() || !password.trim()) {
+      setError("Please enter both username and password.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
