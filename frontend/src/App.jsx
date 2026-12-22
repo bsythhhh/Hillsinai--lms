@@ -10,6 +10,9 @@ import GalleryPage from "./pages/GalleryPage";
 import UpdatesPage from "./pages/UpdatesPage";
 import LoginPage from "./pages/portal/LoginPage";
 import PortalLayout from "./pages/portal/PortalLayout";
+import CertificatePortalLogin from "./pages/portal/CertificatePortalLogin";
+import CertificatePortalDashboard from "./pages/portal/CertificatePortalDashboard";
+import VerifyCertificatePage from "./pages/VerifyCertificatePage";
 
 export default function App() {
   return (
@@ -23,6 +26,9 @@ export default function App() {
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/updates" element={<UpdatesPage />} />
+          <Route path="/verify-certificate/:certificateId" element={<VerifyCertificatePage />} />
+          <Route path="/certificate-portal/login" element={<CertificatePortalLogin />} />
+          <Route path="/certificate-portal" element={<CertificatePortalDashboard />} />
           <Route path="/portal/login" element={<LoginPage />} />
           <Route
             path="/portal"

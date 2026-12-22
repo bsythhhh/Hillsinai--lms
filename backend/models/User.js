@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 6, select: false },
     role: {
       type: String,
-      enum: ["admin", "coordinator", "sro", "finance", "media", "teacher", "faculty", "student"],
+      enum: ["admin", "coordinator", "sro", "finance", "media", "teacher", "faculty", "student", "issuer"],
       default: "student"
     },
     dept: { type: String, default: "Work Integrated BCA" },
@@ -18,7 +18,8 @@ const userSchema = new mongoose.Schema(
     designation: { type: String, default: "" },
     phone: { type: String, default: "" },
     staffStatus: { type: String, enum: ["Present", "Absent", "On Leave"], default: "Present" },
-    studentId: { type: String, trim: true }
+    studentId: { type: String, trim: true },
+    mustChangePassword: { type: Boolean, default: false }
   },
   { timestamps: true }
 );

@@ -1,0 +1,55 @@
+const express = require("express");
+const {
+  issuerLogin,
+  issuerChangePassword,
+  requirePasswordChanged,
+  searchStudentsForIssuer,
+  listIssuerCertificates,
+  createCertificate,
+  updateIssuerCertificate,
+  submitCertificateForApproval,
+  publishApprovedCertificate,
+  listCoordinatorCertificates,
+  approveCertificate,
+  rejectCertificate,
+  requestCertificateChanges,
+  revokeCertificate,
+  getMyStudentCertificates,
+  streamCertificatePdf,
+  verifyCertificatePublic
+} = require("../controllers/certificateController");
+const { protect, authorize } = require("../middleware/authMiddleware");
+
+const router = express.Router();
+
+// Public QR Verification (no private student IDs exposed)
+router.get("/certificates/verify/:certificateId", verifyCertificatePublic);
+
+// Separate Certificate Issuing Portal Auth
+router.post("/certificates/issuer/login", issuerLogin);
+router.post("/certificates/issuer/change-password", protect, authorize("issuer"), issuerChangePassword);
+
+// Issuer Portal Protected Routes (require password change first)
+router.get("/certificates/issuer/students", protect, authorize("issuer"), requirePasswordChanged, searchStudentsForIssuer);
+router.get("/certificates/issuer/list", protect, authorize("issuer"), requirePasswordChanged, listIssuerCertificates);
+router.post("/certificates/issuer/create", protect, authorize("issuer"), requirePasswordChanged, createCertificate);
+router.put("/certificates/issuer/:id", protect, authorize("issuer"), requirePasswordChanged, updateIssuerCertificate);
+router.post("/certificates/issuer/:id/submit", protect, authorize("issuer"), requirePasswordChanged, submitCertificateForApproval);
+router.post("/certificates/issuer/:id/publish", protect, authorize("issuer"), requirePasswordChanged, publishApprovedCertificate);
+
+// Coordinator Approval Routes
+router.get("/certificates/coordinator/list", protect, authorize("coordinator"), listCoordinatorCertificates);
+router.post("/certificates/coordinator/:id/approve", protect, authorize("coordinator"), approveCertificate);
+router.post("/certificates/coordinator/:id/reject", protect, authorize("coordinator"), rejectCertificate);
+router.post("/certificates/coordinator/:id/request-changes", protect, authorize("coordinator"), requestCertificateChanges);
+
+// Admin Revocation Route
+router.post("/certificates/admin/:id/revoke", protect, authorize("admin"), revokeCertificate);
+
+// Student Portal Routes
+router.get("/certificates/student/mine", protect, authorize("student"), getMyStudentCertificates);
+
+// Protected PDF Streaming
+router.get("/certificates/:id/pdf", protect, streamCertificatePdf);
+
+module.exports = router;

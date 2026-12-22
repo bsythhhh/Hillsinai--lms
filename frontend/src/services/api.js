@@ -305,7 +305,43 @@ export const api = {
   updateTeacherCodingAssignment: (id, payload) => apiClient.put(`/coding/teacher/assignments/${id}`, payload).then((r) => r.data),
   deleteTeacherCodingAssignment: (id) => apiClient.delete(`/coding/teacher/assignments/${id}`).then((r) => r.data),
   reviewCodingSubmission: (id, studentId, payload) =>
-    apiClient.patch(`/coding/teacher/assignments/${id}/submissions/${encodeURIComponent(studentId)}/review`, payload).then((r) => r.data)
+    apiClient.patch(`/coding/teacher/assignments/${id}/submissions/${encodeURIComponent(studentId)}/review`, payload).then((r) => r.data),
+
+  // Certificate Issuing Portal, Coordinator Approval, Student Certificates & Public QR Verification
+  issuerLogin: (username, password) =>
+    apiClient.post("/certificates/issuer/login", { username, password }, { timeout: TIMEOUT_AUTH }).then((r) => r.data),
+  issuerChangePassword: (payload) =>
+    apiClient.post("/certificates/issuer/change-password", payload).then((r) => r.data),
+  issuerSearchStudents: (q = "") =>
+    apiClient.get("/certificates/issuer/students", { params: { q } }).then((r) => r.data),
+  issuerListCertificates: (status = "all") =>
+    apiClient.get("/certificates/issuer/list", { params: { status } }).then((r) => r.data),
+  issuerCreateCertificate: (payload) =>
+    apiClient.post("/certificates/issuer/create", payload).then((r) => r.data),
+  issuerUpdateCertificate: (id, payload) =>
+    apiClient.put(`/certificates/issuer/${id}`, payload).then((r) => r.data),
+  issuerSubmitCertificate: (id) =>
+    apiClient.post(`/certificates/issuer/${id}/submit`).then((r) => r.data),
+  issuerPublishCertificate: (id) =>
+    apiClient.post(`/certificates/issuer/${id}/publish`).then((r) => r.data),
+  coordinatorListCertificates: () =>
+    apiClient.get("/certificates/coordinator/list").then((r) => r.data),
+  coordinatorApproveCertificate: (id, autoPublish = true) =>
+    apiClient.post(`/certificates/coordinator/${id}/approve`, { autoPublish }).then((r) => r.data),
+  coordinatorRejectCertificate: (id, remarks) =>
+    apiClient.post(`/certificates/coordinator/${id}/reject`, { remarks }).then((r) => r.data),
+  coordinatorRequestCertificateChanges: (id, remarks) =>
+    apiClient.post(`/certificates/coordinator/${id}/request-changes`, { remarks }).then((r) => r.data),
+  adminRevokeCertificate: (id, reason = "") =>
+    apiClient.post(`/certificates/admin/${id}/revoke`, { reason }).then((r) => r.data),
+  studentListCertificates: () =>
+    apiClient.get("/certificates/student/mine").then((r) => r.data),
+  getCertificatePdfBlob: (id, download = false) =>
+    apiClient
+      .get(`/certificates/${id}/pdf${download ? "?download=1" : ""}`, { responseType: "blob", timeout: TIMEOUT_UPLOAD })
+      .then((r) => r.data),
+  verifyCertificatePublic: (certificateId) =>
+    apiClient.get(`/certificates/verify/${encodeURIComponent(certificateId)}`).then((r) => r.data)
 };
 
 export default apiClient;
