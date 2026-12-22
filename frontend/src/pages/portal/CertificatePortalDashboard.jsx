@@ -28,6 +28,7 @@ import KpiCard from "../../components/KpiCard";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
 import ToastContainer from "../../components/Toast";
+import CertificateTemplatePreview from "../../components/CertificateTemplatePreview";
 import "../../styles/dashboard.css";
 
 const STATUS_BADGE = {
@@ -70,6 +71,8 @@ export default function CertificatePortalDashboard() {
   const [showAddProgram, setShowAddProgram] = useState(false);
   const [creatingProgram, setCreatingProgram] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState(null);
+  const [programViewMode, setProgramViewMode] = useState("list"); // "list" | "add"
+  const [previewCertModal, setPreviewCertModal] = useState(null);
   const [programForm, setProgramForm] = useState({
     name: "",
     certificateType: "Course Completion",
@@ -208,8 +211,17 @@ export default function CertificatePortalDashboard() {
     }
   };
 
+  const openProgramSection = (prog) => {
+    setSelectedProgram(prog);
+    setProgramViewMode("list");
+    setEditingId(null);
+    setSelectedStudent(null);
+    setTab("issue");
+  };
+
   const openAddCertificateForProgram = (prog) => {
     setSelectedProgram(prog);
+    setProgramViewMode("add");
     setEditingId(null);
     setSelectedStudent(null);
     setForm({
@@ -263,8 +275,11 @@ export default function CertificatePortalDashboard() {
       }
       setEditingId(null);
       setSelectedStudent(null);
-      setSelectedProgram(null);
-      setTab(submitForApproval ? "pending" : "history");
+      if (selectedProgram) {
+        setProgramViewMode("list");
+      } else {
+        setTab(submitForApproval ? "pending" : "history");
+      }
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || err.message || "Failed to save certificate", "error");
@@ -276,6 +291,7 @@ export default function CertificatePortalDashboard() {
   const handleEditCert = (cert) => {
     setEditingId(cert._id);
     setSelectedProgram({ _id: cert.programId || null, name: cert.programName || cert.courseName });
+    setProgramViewMode("add");
     setSelectedStudent({
       studentId: cert.studentId,
       name: cert.studentName,
@@ -334,6 +350,15 @@ export default function CertificatePortalDashboard() {
       showToast(err?.response?.data?.message || err.message || "Resubmit failed", "error");
     }
   };
+
+  const programCerts = useMemo(() => {
+    if (!selectedProgram) return [];
+    return certs.filter(
+      (c) =>
+        (selectedProgram._id && c.programId === selectedProgram._id) ||
+        (c.programName || c.courseName || "").toLowerCase() === (selectedProgram.name || "").toLowerCase()
+    );
+  }, [certs, selectedProgram]);
 
   const visibleCerts = useMemo(() => {
     if (tab === "pending") return certs.filter((c) => ["PENDING_APPROVAL", "Pending Approval", "Changes Requested"].includes(c.status));
@@ -533,7 +558,12 @@ export default function CertificatePortalDashboard() {
                   {programs.map((prog) => {
                     const progCount = certs.filter((c) => c.programId === prog._id || c.programName === prog.name).length;
                     return (
-                      <div key={prog._id} className="card-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                      <div
+                        key={prog._id}
+                        className="card-box"
+                        style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12, cursor: "pointer" }}
+                        onClick={() => openProgramSection(prog)}
+                      >
                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                             <span className="badge badge-sage">{prog.certificateType}</span>
@@ -542,7 +572,10 @@ export default function CertificatePortalDashboard() {
                           <strong style={{ fontSize: 16, color: "#141e14" }}>{prog.name}</strong>
                           <div style={{ fontSize: 12.5, color: "#4a5d4c" }}>Title: {prog.defaultTitle}</div>
                         </div>
-                        <div style={{ display: "flex", gap: 8, paddingTop: 10, borderTop: "1px solid #eef2ec" }}>
+                        <div style={{ display: "flex", gap: 8, paddingTop: 10, borderTop: "1px solid #eef2ec" }} onClick={(e) => e.stopPropagation()}>
+                          <button type="button" className="btn-soft" onClick={() => openProgramSection(prog)}>
+                            <Eye size={14} /> <span>View Certificates</span>
+                          </button>
                           <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={() => openAddCertificateForProgram(prog)}>
                             <PlusCircle size={14} /> <span>Add Certificate</span>
                           </button>
@@ -553,6 +586,66 @@ export default function CertificatePortalDashboard() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          ) : tab === "issue" && programViewMode === "list" && !editingId ? (
+            <div className="card-box">
+              <div className="card-box-head">
+                <div>
+                  <h3>{selectedProgram?.name} — Certificates ({programCerts.length})</h3>
+                  <p>{selectedProgram?.certificateType} · Listed certificates under this program</p>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" className="btn-soft" onClick={() => setSelectedProgram(null)}>
+                    <ArrowLeft size={14} /> <span>Back to Programs</span>
+                  </button>
+                  <button type="button" className="btn-primary" onClick={() => openAddCertificateForProgram(selectedProgram)}>
+                    <PlusCircle size={14} /> <span>Add Certificate</span>
+                  </button>
+                </div>
+              </div>
+
+              {programCerts.length === 0 ? (
+                <EmptyState
+                  iconComponent={Award}
+                  title={`No certificates issued for ${selectedProgram?.name} yet`}
+                  description="Click '+ Add Certificate' above to select a student by year and submit a certificate for Coordinator approval."
+                />
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>Cert ID</th><th>Student</th><th>Title &amp; Type</th><th>Issue Date</th><th>Status</th><th>Remarks</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {programCerts.map((c) => (
+                        <tr key={c._id}>
+                          <td><strong>{c.certificateId}</strong></td>
+                          <td><strong>{c.studentName}</strong><div>{c.studentId} · {c.year}</div></td>
+                          <td>{c.title}<div><small>{c.certificateType}</small></div></td>
+                          <td>{c.issueDate}</td>
+                          <td><span className={`badge ${STATUS_BADGE[c.status] || "badge-sage"}`}>{c.status === "PENDING_APPROVAL" ? "Pending Approval" : c.status}</span></td>
+                          <td>{c.rejectionRemarks || c.changeRequestRemarks || "—"}</td>
+                          <td>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              <button type="button" className="btn-soft" onClick={() => setPreviewCertModal(c)}><Eye size={13} /> Preview</button>
+                              <button type="button" className="btn-soft" onClick={() => handleOpenPdf(c, true)}><Download size={13} /> PDF</button>
+                              {["Draft", "Rejected", "Changes Requested"].includes(c.status) && (
+                                <>
+                                  <button type="button" className="btn-soft" onClick={() => handleEditCert(c)}><Edit3 size={13} /> Edit</button>
+                                  <button type="button" className="btn-primary" onClick={() => handleResubmit(c)}>Submit</button>
+                                </>
+                              )}
+                              {c.status === "Approved" && (
+                                <button type="button" className="btn-primary" onClick={() => handlePublish(c)}>Publish</button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
@@ -693,37 +786,20 @@ export default function CertificatePortalDashboard() {
               {/* Live Certificate Design Preview */}
               <div className="card-box">
                 <h3 style={{ marginBottom: 12 }}>Live Certificate Preview</h3>
-                <div
-                  style={{
-                    border: `4px double ${form.templateId === "royal-gold" ? "#ca8a04" : "#344535"}`,
-                    borderRadius: 14,
-                    padding: 22,
-                    background: form.templateId === "royal-gold" ? "#fffdf5" : "#f9fbf7",
-                    textAlign: "center",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 10
-                  }}
-                >
-                  <img src="/images/logo.png" alt="Hillsinai" style={{ width: 46, height: 46, margin: "0 auto" }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.4, color: "#344535" }}>HILLSINAI FINISHING SCHOOL &amp; SMART CAMPUS</span>
-                  <h2 style={{ fontSize: 22, color: "#1b261d" }}>{form.title || "Certificate Title"}</h2>
-                  <span className="badge badge-sage" style={{ alignSelf: "center" }}>{form.certificateType}</span>
-                  <p style={{ fontSize: 12, color: "#5b705d" }}>THIS IS PROUDLY PRESENTED TO</p>
-                  <h3 style={{ fontSize: 22, color: "#1b261d" }}>{selectedStudent ? selectedStudent.name : "Select a Student"}</h3>
-                  {selectedStudent && (
-                    <p style={{ fontSize: 12, color: "#4a5d4c" }}>
-                      Reg No: {selectedStudent.studentId} · {selectedStudent.dept} · {selectedStudent.year}
-                    </p>
-                  )}
-                  <strong style={{ fontSize: 14, color: "#344535" }}>{form.courseName}</strong>
-                  <p style={{ fontSize: 12.5, color: "#4a5d4c" }}>{form.description}</p>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, paddingTop: 10, borderTop: "1px solid rgba(52,69,53,0.14)", fontSize: 11 }}>
-                    <span>Issue Date: {form.issueDate}</span>
-                    {previewQr && <img src={previewQr} alt="QR" style={{ width: 54, height: 54 }} />}
-                    <span>Pending Coordinator Approval</span>
-                  </div>
-                </div>
+                <CertificateTemplatePreview
+                  title={form.title}
+                  certificateType={form.certificateType}
+                  programName={selectedProgram?.name || form.courseName}
+                  studentName={selectedStudent ? selectedStudent.name : "Select a Student"}
+                  studentId={selectedStudent?.studentId || ""}
+                  dept={selectedStudent?.dept || ""}
+                  year={selectedStudent?.year || ""}
+                  description={form.description}
+                  issueDate={form.issueDate}
+                  signatory={issuer.name || "Authorized Signatory"}
+                  templateId={form.templateId}
+                  qrDataUrl={previewQr}
+                />
               </div>
             </div>
           ) : (
@@ -748,7 +824,7 @@ export default function CertificatePortalDashboard() {
                           <td>{c.rejectionRemarks || c.changeRequestRemarks || "—"}</td>
                           <td>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                              <button type="button" className="btn-soft" onClick={() => handleOpenPdf(c, false)}><Eye size={13} /> PDF</button>
+                              <button type="button" className="btn-soft" onClick={() => setPreviewCertModal(c)}><Eye size={13} /> Preview</button>
                               <button type="button" className="btn-soft" onClick={() => handleOpenPdf(c, true)}><Download size={13} /></button>
                               {["Draft", "Rejected", "Changes Requested"].includes(c.status) && (
                                 <>
@@ -773,6 +849,32 @@ export default function CertificatePortalDashboard() {
           )}
         </main>
       </div>
+
+      <Modal open={Boolean(previewCertModal)} title={previewCertModal ? `${previewCertModal.certificateId} — ${previewCertModal.studentName}` : "Certificate Preview"} wide onClose={() => setPreviewCertModal(null)}>
+        {previewCertModal && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <CertificateTemplatePreview
+              title={previewCertModal.title}
+              certificateType={previewCertModal.certificateType}
+              programName={previewCertModal.programName || previewCertModal.courseName}
+              studentName={previewCertModal.studentName}
+              studentId={previewCertModal.studentId}
+              dept={previewCertModal.dept}
+              year={previewCertModal.year}
+              description={previewCertModal.description}
+              issueDate={previewCertModal.issueDate}
+              certificateId={previewCertModal.certificateId}
+              signatory={previewCertModal.coordinatorName || previewCertModal.issuerName}
+              templateId={previewCertModal.templateId}
+              qrDataUrl={previewCertModal.qrDataUrl}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn-soft" onClick={() => handleOpenPdf(previewCertModal, false)}>Open Raw PDF</button>
+              <button type="button" className="btn-primary" onClick={() => handleOpenPdf(previewCertModal, true)}><Download size={14} /> Download PDF</button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={pdfViewer.open} title={pdfViewer.title} wide onClose={() => { if (pdfViewer.url) URL.revokeObjectURL(pdfViewer.url); setPdfViewer({ open: false, title: "", url: "", fileName: "" }); }}>
         {pdfViewer.url && (

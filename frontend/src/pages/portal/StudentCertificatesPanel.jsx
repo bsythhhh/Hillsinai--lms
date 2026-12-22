@@ -3,6 +3,7 @@ import { Award, Download, Eye, QrCode, ExternalLink } from "lucide-react";
 import { api } from "../../services/api";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
+import CertificateTemplatePreview from "../../components/CertificateTemplatePreview";
 
 export default function StudentCertificatesPanel() {
   const [certs, setCerts] = useState([]);
@@ -132,13 +133,30 @@ export default function StudentCertificatesPanel() {
         </div>
       )}
 
-      <Modal open={Boolean(previewCert)} onClose={() => setPreviewCert(null)} title={previewCert?.title || "Certificate PDF"} wide>
-        {previewLoading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#5b705d" }}>Loading certificate PDF...</div>
-        ) : previewUrl ? (
-          <iframe title="Student Certificate PDF" src={previewUrl} style={{ width: "100%", height: "72vh", border: "none", borderRadius: 10 }} />
-        ) : (
-          <div style={{ padding: 24, color: "#b91c1c" }}>Unable to display PDF.</div>
+      <Modal open={Boolean(previewCert)} onClose={() => setPreviewCert(null)} title={previewCert?.title || "Certificate Preview"} wide>
+        {previewCert && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <CertificateTemplatePreview
+              title={previewCert.title}
+              certificateType={previewCert.certificateType}
+              programName={previewCert.programName || previewCert.courseName}
+              studentName={previewCert.studentName}
+              studentId={previewCert.studentId}
+              dept={previewCert.dept}
+              year={previewCert.year}
+              description={previewCert.description}
+              issueDate={previewCert.issueDate}
+              certificateId={previewCert.certificateId}
+              signatory={previewCert.coordinatorName || previewCert.issuerName}
+              templateId={previewCert.templateId}
+              qrDataUrl={previewCert.qrDataUrl}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn-primary" onClick={() => downloadPdf(previewCert)}>
+                <Download size={14} /> Download Official PDF
+              </button>
+            </div>
+          </div>
         )}
       </Modal>
 
