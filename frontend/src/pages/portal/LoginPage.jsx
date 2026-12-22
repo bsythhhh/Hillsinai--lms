@@ -139,6 +139,12 @@ export default function LoginPage() {
               <i className="fa-solid fa-arrow-right" />
             </button>
           </form>
+
+          <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #e6ece2", textAlign: "center", fontSize: 13 }}>
+            <Link to="/certificate-portal/login" style={{ color: "#344535", fontWeight: 600, textDecoration: "none" }}>
+              Hillsinai Certificate Issuing Portal →
+            </Link>
+          </div>
         </div>
       </div>
     </section>
