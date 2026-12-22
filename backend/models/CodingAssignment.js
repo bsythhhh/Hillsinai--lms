@@ -20,7 +20,7 @@ const codingSubmissionSchema = new mongoose.Schema(
     jsCode: { type: String, default: "" },
     resultStatus: {
       type: String,
-      enum: ["Accepted", "Wrong Answer", "Compilation Error", "Runtime Error", "Time Limit Exceeded", "Pending Review"],
+      enum: ["Accepted", "Wrong Answer", "Correct Code", "Wrong Code", "Compilation Error", "Runtime Error", "Time Limit Exceeded", "Pending Review"],
       default: "Pending Review"
     },
     passedCount: { type: Number, default: 0 },

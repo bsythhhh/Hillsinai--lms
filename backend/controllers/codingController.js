@@ -560,13 +560,21 @@ async function reviewCodingSubmission(req, res, next) {
     const sub = (doc.submissions || []).find((s) => s.studentId === req.params.studentId);
     if (!sub) return res.status(404).json({ success: false, message: "Submission not found" });
 
-    const { marks, feedback = "" } = req.body || {};
+    const { marks, feedback = "", resultStatus } = req.body || {};
+    const allowedVerdicts = ["Correct Code", "Wrong Code", "Accepted", "Wrong Answer"];
+    if (resultStatus && allowedVerdicts.includes(resultStatus)) {
+      sub.resultStatus = resultStatus;
+    }
     if (marks !== undefined && marks !== null && marks !== "") {
       const num = Number(marks);
       if (Number.isNaN(num) || num < 0 || num > doc.maxMarks) {
         return res.status(400).json({ success: false, message: `Marks must be between 0 and ${doc.maxMarks}` });
       }
       sub.marks = num;
+    } else if (resultStatus === "Correct Code") {
+      sub.marks = doc.maxMarks;
+    } else if (resultStatus === "Wrong Code") {
+      sub.marks = 0;
     }
     sub.feedback = String(feedback || "").trim();
     sub.reviewedAt = new Date();

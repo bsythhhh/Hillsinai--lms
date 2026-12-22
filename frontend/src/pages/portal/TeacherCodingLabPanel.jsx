@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Code2, Edit3, FileText, Globe, Plus, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Code2, Edit3, FileText, Globe, Plus, Trash2, Users, XCircle } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { getTeacherCodingSubjects, getTeacherYears } from "../../utils/teacherScope";
@@ -162,16 +162,30 @@ export default function TeacherCodingLabPanel({ showToast }) {
     }
   };
 
-  const handleReviewSubmission = async (studentId) => {
+  const handleReviewSubmission = async (studentId, verdictStatus = null) => {
     if (!subTarget || savingReviewId) return;
     const draft = reviewDrafts[studentId] || {};
+    const nextMarks =
+      verdictStatus === "Correct Code"
+        ? subTarget.maxMarks
+        : verdictStatus === "Wrong Code"
+        ? 0
+        : draft.marks;
+
     setSavingReviewId(studentId);
     try {
       await api.reviewCodingSubmission(subTarget._id, studentId, {
-        marks: draft.marks,
-        feedback: draft.feedback || ""
+        marks: nextMarks,
+        feedback: draft.feedback || "",
+        ...(verdictStatus ? { resultStatus: verdictStatus } : {})
       });
-      showToast("Evaluation saved!");
+      if (verdictStatus) {
+        setReviewDrafts((p) => ({
+          ...p,
+          [studentId]: { ...draft, marks: nextMarks }
+        }));
+      }
+      showToast(verdictStatus ? `Marked as ${verdictStatus}` : "Evaluation saved!");
       const res = await api.getTeacherCodingAssignments({ subject: subjectFilter, year: yearFilter });
       setAssignments(res.data || []);
       const updated = (res.data || []).find((x) => x._id === subTarget._id);
@@ -415,7 +429,7 @@ export default function TeacherCodingLabPanel({ showToast }) {
                       <strong>{s.studentName} ({s.studentId})</strong>
                       <div>{s.passedCount}/{s.totalCases} test cases passed · Auto Score: {s.autoMarks}/{subTarget.maxMarks}</div>
                     </div>
-                    <span className={`badge ${s.resultStatus === "Accepted" ? "badge-success" : "badge-warn"}`}>{s.resultStatus}</span>
+                    <span className={`badge ${["Accepted", "Correct Code"].includes(s.resultStatus) ? "badge-success" : ["Wrong Code", "Wrong Answer"].includes(s.resultStatus) ? "badge-danger" : "badge-warn"}`}>{s.resultStatus}</span>
                   </div>
                   <pre style={{ background: "#1b261d", color: "#f6f8f4", padding: 10, borderRadius: 8, fontSize: 12, overflowX: "auto", maxHeight: 160 }}>
                     {s.language === "web" ? `${s.htmlCode}\n/* CSS */\n${s.cssCode}` : s.code}
@@ -436,6 +450,24 @@ export default function TeacherCodingLabPanel({ showToast }) {
                       placeholder="Feedback"
                       style={{ flex: 1, minWidth: 160 }}
                     />
+                    <button
+                      type="button"
+                      className="btn-soft"
+                      style={{ background: "#dcfce7", color: "#166534", borderColor: "#86efac" }}
+                      disabled={savingReviewId === s.studentId}
+                      onClick={() => handleReviewSubmission(s.studentId, "Correct Code")}
+                    >
+                      <CheckCircle2 size={14} /> Correct Code
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-soft"
+                      style={{ background: "#fee2e2", color: "#991b1b", borderColor: "#fca5a5" }}
+                      disabled={savingReviewId === s.studentId}
+                      onClick={() => handleReviewSubmission(s.studentId, "Wrong Code")}
+                    >
+                      <XCircle size={14} /> Wrong Code
+                    </button>
                     <button type="button" className="btn-primary" disabled={savingReviewId === s.studentId} onClick={() => handleReviewSubmission(s.studentId)}>
                       <CheckCircle2 size={14} /> {savingReviewId === s.studentId ? "Saving..." : "Save Review"}
                     </button>

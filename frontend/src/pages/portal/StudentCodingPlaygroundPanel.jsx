@@ -386,7 +386,7 @@ export default function StudentCodingPlaygroundPanel({ showToast }) {
             <article key={a._id} className="item-card">
               <div className="item-card-top">
                 <span className="badge badge-sage">{a.subject}</span>
-                <span className={`badge ${a.mySubmission?.resultStatus === "Accepted" ? "badge-success" : "badge-warn"}`}>
+                <span className={`badge ${["Accepted", "Correct Code"].includes(a.mySubmission?.resultStatus) ? "badge-success" : ["Wrong Code", "Wrong Answer"].includes(a.mySubmission?.resultStatus) ? "badge-danger" : "badge-warn"}`}>
                   {a.mySubmission ? a.mySubmission.resultStatus : "Not Submitted"}
                 </span>
               </div>
