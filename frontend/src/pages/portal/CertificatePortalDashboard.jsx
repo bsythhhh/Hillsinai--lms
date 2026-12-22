@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import QRCode from "qrcode";
 import {
+  ArrowLeft,
   Award,
   CheckCircle2,
   Clock,
@@ -9,6 +10,7 @@ import {
   Edit3,
   Eye,
   FileCheck2,
+  FolderPlus,
   History,
   LayoutDashboard,
   Lock,
@@ -17,6 +19,7 @@ import {
   PlusCircle,
   Search,
   Send,
+  Trash2,
   X,
   XCircle
 } from "lucide-react";
@@ -38,6 +41,8 @@ const STATUS_BADGE = {
   Revoked: "badge-danger"
 };
 
+const YEAR_OPTIONS = ["All", "1st Year", "2nd Year", "3rd Year"];
+
 export default function CertificatePortalDashboard() {
   const navigate = useNavigate();
   const [issuer, setIssuer] = useState(() => {
@@ -55,12 +60,26 @@ export default function CertificatePortalDashboard() {
   const [pwdForm, setPwdForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [changingPwd, setChangingPwd] = useState(false);
 
-  // Certificates & Stats
+  // Certificates, Programs & Stats
   const [certs, setCerts] = useState([]);
+  const [programs, setPrograms] = useState([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0, published: 0 });
   const [loading, setLoading] = useState(true);
 
-  // Student search & Issue form
+  // Program Creation & Selection
+  const [showAddProgram, setShowAddProgram] = useState(false);
+  const [creatingProgram, setCreatingProgram] = useState(false);
+  const [selectedProgram, setSelectedProgram] = useState(null);
+  const [programForm, setProgramForm] = useState({
+    name: "",
+    certificateType: "Course Completion",
+    defaultTitle: "Certificate of Excellence",
+    templateId: "classic-green",
+    description: "Has successfully demonstrated outstanding academic dedication and completed all programme milestones."
+  });
+
+  // Student search (with Year filter) & Issue form
+  const [selectedYear, setSelectedYear] = useState("All");
   const [studentQuery, setStudentQuery] = useState("");
   const [students, setStudents] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -69,7 +88,7 @@ export default function CertificatePortalDashboard() {
   const [form, setForm] = useState({
     title: "Certificate of Excellence",
     certificateType: "Course Completion",
-    courseName: "Work Integrated BCA",
+    courseName: "",
     description: "Has successfully demonstrated outstanding academic dedication and completed all programme milestones.",
     issueDate: new Date().toISOString().slice(0, 10),
     validUntil: "",
@@ -98,18 +117,20 @@ export default function CertificatePortalDashboard() {
     }
     setLoading(true);
     try {
-      const [cRes, sRes] = await Promise.all([
+      const [cRes, sRes, pRes] = await Promise.all([
         api.issuerListCertificates("all"),
-        api.issuerSearchStudents("")
+        api.issuerSearchStudents("", ""),
+        api.issuerListPrograms()
       ]);
       setCerts(cRes.data || []);
       setStats(cRes.stats || { total: 0, pending: 0, approved: 0, rejected: 0, published: 0 });
       setStudents(sRes.data || []);
+      setPrograms(pRes.data || []);
     } catch (err) {
       if (err?.response?.data?.code === "PASSWORD_CHANGE_REQUIRED") {
         setIssuer((p) => ({ ...p, mustChangePassword: true }));
       } else {
-        showToast(err.message || "Failed to load certificates", "error");
+        showToast(err?.response?.data?.message || err.message || "Failed to load portal data", "error");
       }
     } finally {
       setLoading(false);
@@ -154,20 +175,76 @@ export default function CertificatePortalDashboard() {
     navigate("/certificate-portal/login", { replace: true });
   };
 
+  const handleCreateProgram = async (e) => {
+    e.preventDefault();
+    if (!programForm.name.trim()) {
+      return showToast("Please enter a program name", "error");
+    }
+    setCreatingProgram(true);
+    try {
+      const res = await api.issuerCreateProgram(programForm);
+      const created = res.data;
+      setPrograms((prev) => [created, ...prev]);
+      setProgramForm({
+        name: "",
+        certificateType: "Course Completion",
+        defaultTitle: "Certificate of Excellence",
+        templateId: "classic-green",
+        description: "Has successfully demonstrated outstanding academic dedication and completed all programme milestones."
+      });
+      setShowAddProgram(false);
+      showToast(`Program "${created.name}" added! Click "Add Certificate" to issue certificates under it.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err.message || "Failed to add program", "error");
+    } finally {
+      setCreatingProgram(false);
+    }
+  };
+
+  const handleDeleteProgram = async (prog) => {
+    try {
+      await api.issuerDeleteProgram(prog._id);
+      setPrograms((prev) => prev.filter((p) => p._id !== prog._id));
+      if (selectedProgram?._id === prog._id) setSelectedProgram(null);
+      showToast(`Program "${prog.name}" removed.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err.message || "Failed to delete program", "error");
+    }
+  };
+
+  const openAddCertificateForProgram = (prog) => {
+    setSelectedProgram(prog);
+    setEditingId(null);
+    setSelectedStudent(null);
+    setForm({
+      title: prog.defaultTitle || "Certificate of Excellence",
+      certificateType: prog.certificateType || "Course Completion",
+      courseName: prog.name,
+      description: prog.description || "Has successfully demonstrated outstanding academic dedication and completed all programme milestones.",
+      issueDate: new Date().toISOString().slice(0, 10),
+      validUntil: "",
+      templateId: prog.templateId || "classic-green"
+    });
+    setTab("issue");
+  };
+
   const filteredStudents = useMemo(() => {
     const q = studentQuery.trim().toLowerCase();
-    if (!q) return students;
-    return students.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.studentId.toLowerCase().includes(q) ||
-        (s.dept || "").toLowerCase().includes(q)
-    );
-  }, [students, studentQuery]);
+    return students.filter((s) => {
+      const matchesYear = selectedYear === "All" || s.year === selectedYear;
+      const matchesQuery =
+        !q ||
+        (s.name || "").toLowerCase().includes(q) ||
+        (s.studentId || "").toLowerCase().includes(q) ||
+        (s.dept || "").toLowerCase().includes(q);
+      return matchesYear && matchesQuery;
+    });
+  }, [students, selectedYear, studentQuery]);
 
   const handleSaveCertificate = async (submitForApproval) => {
     if (saving) return;
-    if (!selectedStudent) return showToast("Please search and select a student first", "error");
+    if (!selectedStudent) return showToast("Please choose a registered student from the LMS list", "error");
+    if (!form.courseName.trim()) return showToast("Program / Course name is required", "error");
     setSaving(true);
     try {
       if (editingId) {
@@ -181,13 +258,16 @@ export default function CertificatePortalDashboard() {
       } else {
         await api.issuerCreateCertificate({
           studentId: selectedStudent.studentId,
+          programId: selectedProgram?._id || null,
+          programName: selectedProgram?.name || form.courseName,
           ...form,
           submitForApproval
         });
-        showToast(submitForApproval ? "Certificate submitted for Coordinator approval!" : "Certificate saved as draft");
+        showToast(submitForApproval ? "Certificate submitted to Coordinator with Program details!" : "Certificate saved as draft");
       }
       setEditingId(null);
       setSelectedStudent(null);
+      setSelectedProgram(null);
       setTab(submitForApproval ? "pending" : "history");
       loadData();
     } catch (err) {
@@ -199,6 +279,7 @@ export default function CertificatePortalDashboard() {
 
   const handleEditCert = (cert) => {
     setEditingId(cert._id);
+    setSelectedProgram({ _id: cert.programId || null, name: cert.programName || cert.courseName });
     setSelectedStudent({
       studentId: cert.studentId,
       name: cert.studentName,
@@ -208,7 +289,7 @@ export default function CertificatePortalDashboard() {
     setForm({
       title: cert.title,
       certificateType: cert.certificateType,
-      courseName: cert.courseName,
+      courseName: cert.programName || cert.courseName,
       description: cert.description,
       issueDate: cert.issueDate,
       validUntil: cert.validUntil || "",
@@ -294,7 +375,7 @@ export default function CertificatePortalDashboard() {
         <nav className="sidebar-nav">
           {[
             { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-            { id: "issue", label: "Issue New Certificate", icon: PlusCircle },
+            { id: "issue", label: "Programs & Certificates", icon: PlusCircle },
             { id: "history", label: "Certificate History", icon: History },
             { id: "pending", label: "Pending Approval", icon: Clock },
             { id: "approved", label: "Approved Certificates", icon: FileCheck2 },
@@ -336,7 +417,7 @@ export default function CertificatePortalDashboard() {
             </button>
             <div className="topbar-title-wrap">
               <h1>Hillsinai Certificate Issuing Portal</h1>
-              <p>{issuer.campusId} · Coordinator-Verified Credentialing</p>
+              <p>{issuer.campusId} · Program-Wise Credentialing &amp; Coordinator Verification</p>
             </div>
           </div>
         </header>
@@ -379,38 +460,199 @@ export default function CertificatePortalDashboard() {
               </div>
               <div className="card-box">
                 <div className="card-box-head">
-                  <div><h3>Quick Actions</h3><p>Prepare individual student certificates and route for Coordinator approval</p></div>
-                  <button type="button" className="btn-primary" onClick={() => setTab("issue")}>+ Issue New Certificate</button>
+                  <div>
+                    <h3>Programs &amp; Certificate Issuance</h3>
+                    <p>First add a Program, then click Add Certificate inside that Program to issue and send to Coordinator</p>
+                  </div>
+                  <button type="button" className="btn-primary" onClick={() => { setSelectedProgram(null); setTab("issue"); }}>
+                    + Manage Programs &amp; Issue
+                  </button>
                 </div>
                 <p style={{ fontSize: 13.5, color: "#4a5d4c" }}>
-                  Rejected certificates: <strong>{stats.rejected}</strong> · Changes requested: <strong>{stats.changesRequested || 0}</strong>
+                  Active Programs: <strong>{programs.length}</strong> · Registered LMS Students: <strong>{students.length}</strong> · Rejected: <strong>{stats.rejected}</strong>
                 </p>
               </div>
+            </div>
+          ) : tab === "issue" && !selectedProgram && !editingId ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div className="card-box">
+                <div className="card-box-head" style={{ marginBottom: showAddProgram ? 16 : 0 }}>
+                  <div>
+                    <h3>Step 1: Certificate Programs</h3>
+                    <p>Create a program first, then click <strong>Add Certificate</strong> inside the program to select a student and submit to Coordinator.</p>
+                  </div>
+                  <button type="button" className="btn-primary" onClick={() => setShowAddProgram((s) => !s)}>
+                    <FolderPlus size={15} /> <span>{showAddProgram ? "Close Form" : "+ Add Program"}</span>
+                  </button>
+                </div>
+
+                {showAddProgram && (
+                  <form className="modal-form" onSubmit={handleCreateProgram} style={{ paddingTop: 14, borderTop: "1px solid #e6ece2" }}>
+                    <div className="modal-form-row">
+                      <div>
+                        <label>Program Name *</label>
+                        <input
+                          value={programForm.name}
+                          onChange={(e) => setProgramForm((p) => ({ ...p, name: e.target.value }))}
+                          placeholder="e.g. Work Integrated BCA / Full Stack Bootcamp"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label>Certificate Type</label>
+                        <select
+                          value={programForm.certificateType}
+                          onChange={(e) => setProgramForm((p) => ({ ...p, certificateType: e.target.value }))}
+                        >
+                          <option value="Course Completion">Course Completion</option>
+                          <option value="Academic Excellence">Academic Excellence</option>
+                          <option value="OJT Completion">OJT Completion</option>
+                          <option value="Workshop & Seminar">Workshop &amp; Seminar</option>
+                          <option value="Merit Award">Merit Award</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="modal-form-row">
+                      <div>
+                        <label>Default Certificate Title</label>
+                        <input
+                          value={programForm.defaultTitle}
+                          onChange={(e) => setProgramForm((p) => ({ ...p, defaultTitle: e.target.value }))}
+                          placeholder="Certificate of Excellence"
+                        />
+                      </div>
+                      <div>
+                        <label>Default Template</label>
+                        <select
+                          value={programForm.templateId}
+                          onChange={(e) => setProgramForm((p) => ({ ...p, templateId: e.target.value }))}
+                        >
+                          <option value="classic-green">Classic Hillsinai Green</option>
+                          <option value="royal-gold">Royal Gold</option>
+                          <option value="modern-minimal">Modern Minimal</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label>Default Achievement Description</label>
+                      <textarea
+                        rows={2}
+                        value={programForm.description}
+                        onChange={(e) => setProgramForm((p) => ({ ...p, description: e.target.value }))}
+                      />
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                      <button type="button" className="btn-soft" onClick={() => setShowAddProgram(false)}>Cancel</button>
+                      <button type="submit" className="btn-primary" disabled={creatingProgram}>
+                        {creatingProgram ? "Saving Program..." : "Save Program"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {programs.length === 0 ? (
+                <div className="card-box">
+                  <EmptyState
+                    iconComponent={FolderPlus}
+                    title="No Programs Created Yet"
+                    description="Click '+ Add Program' above to create your first program, then add certificates under it."
+                  />
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+                  {programs.map((prog) => {
+                    const progCount = certs.filter((c) => c.programId === prog._id || c.programName === prog.name).length;
+                    return (
+                      <div key={prog._id} className="card-box" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                            <span className="badge badge-sage">{prog.certificateType}</span>
+                            <span style={{ fontSize: 12, color: "#5b705d" }}>{progCount} certificates</span>
+                          </div>
+                          <strong style={{ fontSize: 16, color: "#141e14" }}>{prog.name}</strong>
+                          <div style={{ fontSize: 12.5, color: "#4a5d4c" }}>Title: {prog.defaultTitle}</div>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, paddingTop: 10, borderTop: "1px solid #eef2ec" }}>
+                          <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={() => openAddCertificateForProgram(prog)}>
+                            <PlusCircle size={14} /> <span>Add Certificate</span>
+                          </button>
+                          <button type="button" className="btn-soft" onClick={() => handleDeleteProgram(prog)} aria-label="Delete program">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : tab === "issue" ? (
             <div className="overview-grid">
               <div className="card-box">
-                <h3 style={{ marginBottom: 12 }}>{editingId ? "Edit Certificate" : "Issue New Certificate"}</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+                  <div>
+                    <h3 style={{ margin: 0 }}>{editingId ? "Edit Certificate" : `Add Certificate — ${selectedProgram?.name}`}</h3>
+                    <p style={{ fontSize: 12.5, color: "#5b705d", margin: "4px 0 0" }}>
+                      Choose a year, pick a registered LMS student, and submit to Coordinator with this program.
+                    </p>
+                  </div>
+                  {!editingId && (
+                    <button type="button" className="btn-soft" onClick={() => setSelectedProgram(null)}>
+                      <ArrowLeft size={14} /> <span>Back to Programs</span>
+                    </button>
+                  )}
+                </div>
+
                 {!editingId && (
-                  <div style={{ marginBottom: 14 }}>
-                    <label style={{ fontSize: 12.5, fontWeight: 600 }}>1. Search &amp; Select Student (Live LMS Database)</label>
-                    <div className="search-box" style={{ marginTop: 6 }}>
-                      <Search size={15} />
-                      <input value={studentQuery} onChange={(e) => setStudentQuery(e.target.value)} placeholder="Search by name, register no, or dept..." />
-                    </div>
-                    <div style={{ maxHeight: 150, overflowY: "auto", marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-                      {filteredStudents.map((st) => (
+                  <div style={{ marginBottom: 16, padding: 12, borderRadius: 12, background: "#f7f9f5", border: "1px solid #dfe6dc" }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 700, color: "#1b261d", display: "block", marginBottom: 8 }}>
+                      1. Choose Year &amp; Select Registered LMS Student ({filteredStudents.length} shown)
+                    </label>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+                      {YEAR_OPTIONS.map((yr) => (
                         <button
-                          key={st.studentId}
+                          key={yr}
                           type="button"
-                          onClick={() => setSelectedStudent(st)}
-                          className={selectedStudent?.studentId === st.studentId ? "btn-primary" : "btn-soft"}
-                          style={{ justifyContent: "space-between", display: "flex", textAlign: "left" }}
+                          onClick={() => setSelectedYear(yr)}
+                          className={selectedYear === yr ? "btn-primary" : "btn-soft"}
+                          style={{ padding: "6px 12px", fontSize: 12 }}
                         >
-                          <span><strong>{st.name}</strong> ({st.studentId})</span>
-                          <span>{st.year} · {st.dept}</span>
+                          {yr === "All" ? "All Years" : yr}
                         </button>
                       ))}
+                    </div>
+
+                    <div className="search-box" style={{ width: "100%", maxWidth: "100%", marginBottom: 10 }}>
+                      <Search size={15} />
+                      <input
+                        style={{ width: "100%" }}
+                        value={studentQuery}
+                        onChange={(e) => setStudentQuery(e.target.value)}
+                        placeholder="Search registered student by name, register no, or dept..."
+                      />
+                    </div>
+
+                    <div style={{ maxHeight: 190, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                      {filteredStudents.length === 0 ? (
+                        <div style={{ padding: 14, textAlign: "center", fontSize: 12.5, color: "#5b705d" }}>
+                          No registered students found for {selectedYear === "All" ? "this search" : selectedYear}.
+                        </div>
+                      ) : (
+                        filteredStudents.map((st) => (
+                          <button
+                            key={st.studentId}
+                            type="button"
+                            onClick={() => setSelectedStudent(st)}
+                            className={selectedStudent?.studentId === st.studentId ? "btn-primary" : "btn-soft"}
+                            style={{ justifyContent: "space-between", display: "flex", textAlign: "left", width: "100%" }}
+                          >
+                            <span><strong>{st.name}</strong> ({st.studentId})</span>
+                            <span>{st.year} · {st.dept}</span>
+                          </button>
+                        ))
+                      )}
                     </div>
                   </div>
                 )}
@@ -442,7 +684,7 @@ export default function CertificatePortalDashboard() {
                   </div>
                   <div className="modal-form-row">
                     <div>
-                      <label>Course / Programme Name</label>
+                      <label>Program Name</label>
                       <input value={form.courseName} onChange={(e) => setForm((p) => ({ ...p, courseName: e.target.value }))} required />
                     </div>
                     <div>
@@ -518,22 +760,22 @@ export default function CertificatePortalDashboard() {
           ) : (
             <div className="card-box">
               <div className="card-box-head">
-                <div><h3>Certificate Records ({visibleCerts.length})</h3><p>Track submissions, Coordinator feedback, PDFs, and publication status</p></div>
+                <div><h3>Certificate Records ({visibleCerts.length})</h3><p>Track programs, submissions, Coordinator feedback, PDFs, and publication status</p></div>
               </div>
               {loading ? <p>Loading certificates...</p> : visibleCerts.length ? (
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
-                      <tr><th>Cert ID</th><th>Student</th><th>Title &amp; Type</th><th>Issue Date</th><th>Status</th><th>Remarks</th><th>Actions</th></tr>
+                      <tr><th>Cert ID</th><th>Student</th><th>Program &amp; Title</th><th>Issue Date</th><th>Status</th><th>Remarks</th><th>Actions</th></tr>
                     </thead>
                     <tbody>
                       {visibleCerts.map((c) => (
                         <tr key={c._id}>
                           <td><strong>{c.certificateId}</strong></td>
                           <td><strong>{c.studentName}</strong><div>{c.studentId} · {c.year}</div></td>
-                          <td>{c.title}<div><small>{c.certificateType}</small></div></td>
+                          <td><strong>{c.programName || c.courseName}</strong><div>{c.title} · <small>{c.certificateType}</small></div></td>
                           <td>{c.issueDate}</td>
-                          <td><span className={`badge ${STATUS_BADGE[c.status] || "badge-sage"}`}>{c.status}</span></td>
+                          <td><span className={`badge ${STATUS_BADGE[c.status] || "badge-sage"}`}>{c.status === "PENDING_APPROVAL" ? "Pending Approval" : c.status}</span></td>
                           <td>{c.rejectionRemarks || c.changeRequestRemarks || "—"}</td>
                           <td>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -556,14 +798,14 @@ export default function CertificatePortalDashboard() {
                   </table>
                 </div>
               ) : (
-                <EmptyState icon={Award} title="No certificates in this category" description="Use Issue New Certificate to create and submit student certificates." />
+                <EmptyState iconComponent={Award} title="No certificates in this category" description="Use Programs & Certificates to create and submit student certificates." />
               )}
             </div>
           )}
         </main>
       </div>
 
-      <Modal open={pdfViewer.open} title={pdfViewer.title} onClose={() => { if (pdfViewer.url) URL.revokeObjectURL(pdfViewer.url); setPdfViewer({ open: false, title: "", url: "", fileName: "" }); }}>
+      <Modal open={pdfViewer.open} title={pdfViewer.title} wide onClose={() => { if (pdfViewer.url) URL.revokeObjectURL(pdfViewer.url); setPdfViewer({ open: false, title: "", url: "", fileName: "" }); }}>
         {pdfViewer.url && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

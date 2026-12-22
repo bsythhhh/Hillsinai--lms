@@ -21,6 +21,8 @@ const certificateSchema = new mongoose.Schema(
     year: { type: String, default: "1st Year", trim: true },
     title: { type: String, required: true, trim: true },
     certificateType: { type: String, default: "Course Completion", trim: true },
+    programId: { type: mongoose.Schema.Types.ObjectId, ref: "CertificateProgram", default: null },
+    programName: { type: String, default: "", trim: true },
     courseName: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
     issueDate: { type: String, required: true },

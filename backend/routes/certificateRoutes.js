@@ -4,6 +4,9 @@ const {
   issuerChangePassword,
   requirePasswordChanged,
   searchStudentsForIssuer,
+  listIssuerPrograms,
+  createIssuerProgram,
+  deleteIssuerProgram,
   listIssuerCertificates,
   createCertificate,
   updateIssuerCertificate,
@@ -31,6 +34,9 @@ router.post("/certificates/issuer/change-password", protect, authorize("issuer")
 
 // Issuer Portal Protected Routes (require password change first)
 router.get("/certificates/issuer/students", protect, authorize("issuer"), requirePasswordChanged, searchStudentsForIssuer);
+router.get("/certificates/issuer/programs", protect, authorize("issuer"), requirePasswordChanged, listIssuerPrograms);
+router.post("/certificates/issuer/programs", protect, authorize("issuer"), requirePasswordChanged, createIssuerProgram);
+router.delete("/certificates/issuer/programs/:id", protect, authorize("issuer"), requirePasswordChanged, deleteIssuerProgram);
 router.get("/certificates/issuer/list", protect, authorize("issuer"), requirePasswordChanged, listIssuerCertificates);
 router.post("/certificates/issuer/create", protect, authorize("issuer"), requirePasswordChanged, createCertificate);
 router.put("/certificates/issuer/:id", protect, authorize("issuer"), requirePasswordChanged, updateIssuerCertificate);

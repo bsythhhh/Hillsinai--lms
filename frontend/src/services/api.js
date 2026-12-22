@@ -312,8 +312,14 @@ export const api = {
     apiClient.post("/certificates/issuer/login", { username, password }, { timeout: TIMEOUT_AUTH }).then((r) => r.data),
   issuerChangePassword: (payload) =>
     apiClient.post("/certificates/issuer/change-password", payload).then((r) => r.data),
-  issuerSearchStudents: (q = "") =>
-    apiClient.get("/certificates/issuer/students", { params: { q } }).then((r) => r.data),
+  issuerSearchStudents: (q = "", year = "") =>
+    apiClient.get("/certificates/issuer/students", { params: { q, year } }).then((r) => r.data),
+  issuerListPrograms: () =>
+    apiClient.get("/certificates/issuer/programs").then((r) => r.data),
+  issuerCreateProgram: (payload) =>
+    apiClient.post("/certificates/issuer/programs", payload).then((r) => r.data),
+  issuerDeleteProgram: (id) =>
+    apiClient.delete(`/certificates/issuer/programs/${id}`).then((r) => r.data),
   issuerListCertificates: (status = "all") =>
     apiClient.get("/certificates/issuer/list", { params: { status } }).then((r) => r.data),
   issuerCreateCertificate: (payload) =>

@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Student = require("../models/Student");
 const Certificate = require("../models/Certificate");
+const CertificateProgram = require("../models/CertificateProgram");
 const { generateCertificateQrDataUrl, buildCertificatePdfBuffer } = require("../utils/certificatePdf");
 const { uploadBufferToPersistentStorage, streamGridFsMedia, deleteStoredMediaByUrl } = require("../utils/mediaStorage");
 const { createNotification } = require("../utils/notify");
@@ -175,21 +176,73 @@ function requirePasswordChanged(req, res, next) {
 async function searchStudentsForIssuer(req, res, next) {
   try {
     const q = String(req.query.q || "").trim();
-    const query = q
-      ? {
-          $or: [
-            { name: { $regex: q, $options: "i" } },
-            { studentId: { $regex: q, $options: "i" } },
-            { dept: { $regex: q, $options: "i" } }
-          ]
-        }
-      : {};
+    const year = String(req.query.year || "").trim();
+    const query = {};
+    if (year && year !== "All") {
+      query.year = year;
+    }
+    if (q) {
+      query.$or = [
+        { name: { $regex: q, $options: "i" } },
+        { studentId: { $regex: q, $options: "i" } },
+        { dept: { $regex: q, $options: "i" } }
+      ];
+    }
     const students = await Student.find(query)
       .select("studentId name dept year email")
       .sort({ year: 1, studentId: 1 })
-      .limit(40)
+      .limit(200)
       .lean();
     res.json({ success: true, data: students });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function listIssuerPrograms(req, res, next) {
+  try {
+    const programs = await CertificateProgram.find({ issuerId: req.user._id }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, data: programs });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function createIssuerProgram(req, res, next) {
+  try {
+    const {
+      name,
+      certificateType = "Course Completion",
+      defaultTitle = "Certificate of Excellence",
+      description = "Has successfully demonstrated outstanding academic dedication and completed all programme milestones.",
+      templateId = "classic-green"
+    } = req.body || {};
+
+    if (!String(name || "").trim()) {
+      return res.status(400).json({ success: false, message: "Program name is required" });
+    }
+
+    const program = await CertificateProgram.create({
+      name: String(name).trim(),
+      certificateType: String(certificateType).trim() || "Course Completion",
+      defaultTitle: String(defaultTitle).trim() || "Certificate of Excellence",
+      description: String(description).trim(),
+      templateId: ["classic-green", "royal-gold", "modern-minimal"].includes(templateId) ? templateId : "classic-green",
+      issuerId: req.user._id,
+      issuerName: req.user.name
+    });
+
+    res.status(201).json({ success: true, data: program });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteIssuerProgram(req, res, next) {
+  try {
+    const deleted = await CertificateProgram.findOneAndDelete({ _id: req.params.id, issuerId: req.user._id });
+    if (!deleted) return res.status(404).json({ success: false, message: "Program not found" });
+    res.json({ success: true, message: "Program deleted" });
   } catch (error) {
     next(error);
   }
@@ -221,6 +274,8 @@ async function createCertificate(req, res, next) {
       studentId,
       title,
       certificateType = "Course Completion",
+      programId = null,
+      programName = "",
       courseName,
       description,
       issueDate,
@@ -229,8 +284,9 @@ async function createCertificate(req, res, next) {
       submitForApproval = false
     } = req.body || {};
 
-    if (!studentId || !String(title || "").trim() || !String(courseName || "").trim() || !String(description || "").trim() || !issueDate) {
-      return res.status(400).json({ success: false, message: "Student, title, course, description, and issue date are required" });
+    const resolvedCourse = String(courseName || programName || "").trim();
+    if (!studentId || !String(title || "").trim() || !resolvedCourse || !String(description || "").trim() || !issueDate) {
+      return res.status(400).json({ success: false, message: "Student, title, program/course, description, and issue date are required" });
     }
 
     const student = await Student.findOne({ studentId: String(studentId).trim() }).lean();
@@ -251,7 +307,9 @@ async function createCertificate(req, res, next) {
       year: student.year || "1st Year",
       title: String(title).trim(),
       certificateType: String(certificateType).trim(),
-      courseName: String(courseName).trim(),
+      programId: programId || null,
+      programName: String(programName || resolvedCourse).trim(),
+      courseName: resolvedCourse,
       description: String(description).trim(),
       issueDate: String(issueDate).trim(),
       validUntil: String(validUntil || "").trim(),
@@ -697,6 +755,9 @@ module.exports = {
   issuerChangePassword,
   requirePasswordChanged,
   searchStudentsForIssuer,
+  listIssuerPrograms,
+  createIssuerProgram,
+  deleteIssuerProgram,
   listIssuerCertificates,
   createCertificate,
   updateIssuerCertificate,

@@ -260,8 +260,8 @@ export default function CoordinatorCertificatesPanel() {
                   <div style={{ fontSize: 13.5, color: "#344535" }}>
                     Student: <strong>{cert.studentName}</strong> ({cert.studentId}) · {cert.dept || "N/A"} · {cert.year || "N/A"}
                   </div>
-                  <div style={{ fontSize: 12, color: "#5b705d" }}>
-                    Course: {cert.courseName || "—"} · Issue Date: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"} · Issuer: {cert.issuerName || "Certificate Issuer"}
+                  <div style={{ fontSize: 12.5, color: "#344535" }}>
+                    Program: <strong>{cert.programName || cert.courseName || "—"}</strong> · Issue Date: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"} · Issuer: {cert.issuerName || "Certificate Issuer"}
                   </div>
                   {(cert.rejectionRemarks || cert.changeRequestRemarks) && (
                     <div style={{ fontSize: 12, color: "#b91c1c" }}>
