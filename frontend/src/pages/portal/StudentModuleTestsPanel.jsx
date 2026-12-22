@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Eye, FileText, Upload } from "lucide-react";
+import { ArrowLeft, Download, Eye, FileText, Upload } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
+import StudentSubjectPicker from "../../components/StudentSubjectPicker";
 
 const STATUS_BADGE = {
   Submitted: "badge-success",
@@ -17,7 +18,7 @@ export default function StudentModuleTestsPanel({ showToast }) {
   const { user } = useAuth();
   const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [selectedSubject, setSelectedSubject] = useState("");
 
   // Upload Answer Sheet Modal
   const [submitTarget, setSubmitTarget] = useState(null);
@@ -32,7 +33,7 @@ export default function StudentModuleTestsPanel({ showToast }) {
   const loadTests = async () => {
     setLoading(true);
     try {
-      const res = await api.getStudentModuleTests({ subject: subjectFilter });
+      const res = await api.getStudentModuleTests({ subject: "all" });
       setTests(res.data || []);
     } catch (err) {
       showToast(err.message || "Failed to load module tests", "error");
@@ -43,12 +44,12 @@ export default function StudentModuleTestsPanel({ showToast }) {
 
   useEffect(() => {
     loadTests();
-  }, [subjectFilter]);
+  }, []);
 
-  const subjects = useMemo(() => {
-    const set = new Set(tests.map((t) => t.subject).filter(Boolean));
-    return Array.from(set);
-  }, [tests]);
+  const visibleTests = useMemo(() => {
+    if (!selectedSubject) return tests;
+    return tests.filter((t) => t.subject === selectedSubject);
+  }, [tests, selectedSubject]);
 
   const handleQuestionPaper = async (t, download = false) => {
     try {
@@ -123,24 +124,32 @@ export default function StudentModuleTestsPanel({ showToast }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="card-box-head" style={{ marginBottom: 0 }}>
-        <div>
-          <h2 style={{ fontSize: 20, color: "#1b261d" }}>Module Tests ({user?.years?.[0] || "1st Year"})</h2>
-          <p style={{ fontSize: 13, color: "#5b705d" }}>Download theoretical question papers and submit your completed answer-sheet PDFs</p>
-        </div>
-        {subjects.length > 0 && (
-          <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label="Filter by subject">
-            <option value="all">All Subjects</option>
-            {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        )}
-      </div>
-
       {loading ? (
         <div className="card-box"><p>Loading published module tests...</p></div>
-      ) : tests.length ? (
-        <div className="cards-grid">
-          {tests.map((t) => {
+      ) : !selectedSubject ? (
+        <StudentSubjectPicker
+          title="Module Tests — Select Subject"
+          subtitle="Click a subject to view question papers and submit your answer-sheet PDFs"
+          items={tests}
+          singularLabel="Module Test"
+          pluralLabel="Module Tests"
+          onSelectSubject={(subj) => setSelectedSubject(subj)}
+        />
+      ) : (
+        <>
+          <div className="card-box-head" style={{ marginBottom: 0 }}>
+            <div>
+              <h2 style={{ fontSize: 20, color: "#1b261d" }}>{selectedSubject} — Module Tests</h2>
+              <p style={{ fontSize: 13, color: "#5b705d" }}>Download theoretical question papers and submit your completed answer-sheet PDFs</p>
+            </div>
+            <button type="button" className="btn-soft" onClick={() => setSelectedSubject("")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <ArrowLeft size={14} /> All Subjects
+            </button>
+          </div>
+
+          {visibleTests.length ? (
+            <div className="cards-grid">
+              {visibleTests.map((t) => {
             const st = t.myStatus || "Not Submitted";
             const canSubmit = st === "Not Submitted" || t.allowResubmission;
             return (
@@ -205,8 +214,10 @@ export default function StudentModuleTestsPanel({ showToast }) {
         </div>
       ) : (
         <div className="card-box">
-          <EmptyState icon={FileText} title="No module tests published yet" description="Published theoretical module tests from your teachers will appear here." />
+          <EmptyState icon={FileText} title={`No module tests for ${selectedSubject}`} description="Published theoretical module tests for this subject will appear here." />
         </div>
+      )}
+        </>
       )}
 
       {/* Submit Answer PDF Modal */}
