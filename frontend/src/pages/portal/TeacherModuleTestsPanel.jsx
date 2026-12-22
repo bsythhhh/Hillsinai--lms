@@ -38,7 +38,7 @@ export default function TeacherModuleTestsPanel({ showToast }) {
     instructions: "",
     testDate: new Date().toISOString().slice(0, 10),
     deadline: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
-    totalMarks: 50,
+    totalMarks: "50",
     allowLateSubmission: true,
     allowResubmission: false
   });
@@ -98,7 +98,7 @@ export default function TeacherModuleTestsPanel({ showToast }) {
       instructions: t.instructions || "",
       testDate: t.testDate,
       deadline: t.deadline,
-      totalMarks: t.totalMarks,
+      totalMarks: String(t.totalMarks ?? 50),
       allowLateSubmission: Boolean(t.allowLateSubmission),
       allowResubmission: Boolean(t.allowResubmission)
     });
@@ -205,8 +205,9 @@ export default function TeacherModuleTestsPanel({ showToast }) {
 
   const handleViewQuestionPaper = async (t, download = false) => {
     try {
-      const blob = await api.getModuleTestQuestionPaperBlob(t._id, download);
-      const url = URL.createObjectURL(blob);
+      const rawBlob = await api.getModuleTestQuestionPaperBlob(t._id, download);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
       if (download) {
         const a = document.createElement("a");
         a.href = url;
@@ -216,7 +217,7 @@ export default function TeacherModuleTestsPanel({ showToast }) {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
       } else {
-        setPdfViewer({ open: true, title: `${t.title} — Question Paper`, url });
+        setPdfViewer({ open: true, title: `${t.title} — Question Paper`, url, fileName: t.questionPaperName || `${t.title}.pdf` });
       }
     } catch (err) {
       showToast(err.message || "Could not open question paper PDF", "error");
@@ -225,8 +226,9 @@ export default function TeacherModuleTestsPanel({ showToast }) {
 
   const handleViewStudentPdf = async (testId, row, download = false) => {
     try {
-      const blob = await api.getModuleTestSubmissionBlob(testId, row.studentId, download);
-      const url = URL.createObjectURL(blob);
+      const rawBlob = await api.getModuleTestSubmissionBlob(testId, row.studentId, download);
+      const pdfBlob = rawBlob.type === "application/pdf" ? rawBlob : new Blob([rawBlob], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
       if (download) {
         const a = document.createElement("a");
         a.href = url;
@@ -236,7 +238,7 @@ export default function TeacherModuleTestsPanel({ showToast }) {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
       } else {
-        setPdfViewer({ open: true, title: `${row.studentName} (${row.studentId}) — Answer PDF`, url });
+        setPdfViewer({ open: true, title: `${row.studentName} (${row.studentId}) — Answer PDF`, url, fileName: row.answerPdfName || `${row.studentId}-answer.pdf` });
       }
     } catch (err) {
       showToast(err.message || "Could not open student answer PDF", "error");
@@ -383,7 +385,16 @@ export default function TeacherModuleTestsPanel({ showToast }) {
           <div className="modal-form-row">
             <div>
               <label>Total Marks</label>
-              <input type="number" min={1} max={1000} value={form.totalMarks} onChange={(e) => setForm((p) => ({ ...p, totalMarks: Number(e.target.value) }))} />
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                value={form.totalMarks}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/^0+(?=\d)/, "");
+                  setForm((p) => ({ ...p, totalMarks: cleaned }));
+                }}
+              />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "center" }}>
               <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
@@ -531,11 +542,21 @@ export default function TeacherModuleTestsPanel({ showToast }) {
         }}
       >
         {pdfViewer.url && (
-          <iframe
-            src={pdfViewer.url}
-            title={pdfViewer.title}
-            style={{ width: "100%", height: "70vh", border: "1px solid rgba(52,69,53,0.16)", borderRadius: 12 }}
-          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              <a href={pdfViewer.url} target="_blank" rel="noreferrer" className="btn-soft">
+                <Eye size={14} /> Open in New Tab
+              </a>
+              <a href={pdfViewer.url} download={pdfViewer.fileName || "document.pdf"} className="btn-primary">
+                <Download size={14} /> Download PDF
+              </a>
+            </div>
+            <iframe
+              src={pdfViewer.url}
+              title={pdfViewer.title}
+              style={{ width: "100%", height: "66vh", border: "1px solid rgba(52,69,53,0.16)", borderRadius: 12 }}
+            />
+          </div>
         )}
       </Modal>
     </div>
