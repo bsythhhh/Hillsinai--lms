@@ -48,3 +48,25 @@ export function getTeacherYears(user) {
   }
   return ALL_YEARS;
 }
+
+export function isCodingEligibleSubject(subject) {
+  const s = String(subject || "").trim().toLowerCase();
+  if (!s) return false;
+  if (s === "programming & software eng. foundations" || s === "programming & software engineering foundations") {
+    return true;
+  }
+  if (s === "ojt" || s.startsWith("ojt —") || s.startsWith("ojt -") || s === "ojt workplace learning" || s === "ojt weekly assessment") {
+    return true;
+  }
+  return false;
+}
+
+export function getTeacherCodingSubjects(user) {
+  if (!user || user.role !== "teacher") return [];
+  const assigned = Array.isArray(user.subjects) ? user.subjects : [];
+  return assigned.filter((subj) => isCodingEligibleSubject(subj));
+}
+
+export function canTeacherAccessCodingLab(user) {
+  return getTeacherCodingSubjects(user).length > 0;
+}

@@ -25,6 +25,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const flashcardRoutes = require("./routes/flashcardRoutes");
 const moduleTestRoutes = require("./routes/moduleTestRoutes");
+const codingRoutes = require("./routes/codingRoutes");
 
 const app = express();
 
@@ -94,6 +95,7 @@ app.use("/api", aiRoutes);
 app.use("/api", analyticsRoutes);
 app.use("/api", flashcardRoutes);
 app.use("/api", moduleTestRoutes);
+app.use("/api", codingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

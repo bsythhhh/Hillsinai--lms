@@ -12,6 +12,7 @@ import {
   CalendarCheck2,
   CalendarDays,
   ClipboardCheck,
+  Code2,
   FilePenLine,
   Globe,
   GraduationCap,
@@ -34,6 +35,7 @@ import {
   X
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { canTeacherAccessCodingLab } from "../../utils/teacherScope";
 import { api, getNotificationStreamUrl } from "../../services/api";
 import ToastContainer from "../../components/Toast";
 import Modal from "../../components/Modal";
@@ -67,6 +69,8 @@ import StudentFlashcardsPanel from "./StudentFlashcardsPanel";
 import TeacherModuleTestsPanel from "./TeacherModuleTestsPanel";
 import StudentModuleTestsPanel from "./StudentModuleTestsPanel";
 import ModuleTestMonitorPanel from "./ModuleTestMonitorPanel";
+import StudentCodingPlaygroundPanel from "./StudentCodingPlaygroundPanel";
+import TeacherCodingLabPanel from "./TeacherCodingLabPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -98,6 +102,8 @@ const NAV_ITEMS = [
   { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },
   { id: "teaching-log", label: "Daily Teaching Log", category: "Operations", icon: BookText, roles: ["admin", "coordinator", "teacher"] },
   { id: "ai-study", label: "AI Study Assistant", category: "Academics", icon: Bot, roles: ["student"] },
+  { id: "coding-playground", label: "Coding Playground", category: "Academics", icon: Code2, roles: ["student"] },
+  { id: "coding-lab", label: "Coding Lab Management", category: "Academics", icon: Code2, roles: ["teacher"], requiresCodingLab: true },
   { id: "ai-teaching", label: "AI Teaching Assistant", category: "Academics", icon: Bot, roles: ["teacher"] },
   { id: "teacher-profile", label: "My Teacher Profile", category: "Core", icon: BadgeCheck, roles: ["teacher"] }
 ];
@@ -520,7 +526,9 @@ export default function PortalLayout() {
     fetchNotifications();
   };
 
-  const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+  const visibleNav = NAV_ITEMS.filter(
+    (item) => item.roles.includes(user?.role) && (!item.requiresCodingLab || canTeacherAccessCodingLab(user))
+  );
   const currentTabItem = visibleNav.find((n) => n.id === activeTab) || visibleNav[0];
   const currentTab = currentTabItem ? currentTabItem.id : "overview";
   const initials = (user?.name || "HS").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -827,6 +835,8 @@ export default function PortalLayout() {
               {currentTab === "gallery" && <GalleryPanel showToast={showToast} />}
               {currentTab === "teaching-log" && <TeachingLogsPanel showToast={showToast} />}
               {currentTab === "ai-study" && <StudentAiPanel showToast={showToast} />}
+              {currentTab === "coding-playground" && <StudentCodingPlaygroundPanel showToast={showToast} />}
+              {currentTab === "coding-lab" && <TeacherCodingLabPanel showToast={showToast} />}
               {currentTab === "ai-teaching" && <TeacherAiPanel showToast={showToast} />}
               {currentTab === "teacher-profile" && <TeacherProfilePanel showToast={showToast} />}
             </PanelErrorBoundary>

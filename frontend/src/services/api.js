@@ -287,7 +287,25 @@ export const api = {
         responseType: "blob",
         timeout: TIMEOUT_UPLOAD
       })
-      .then((r) => r.data)
+      .then((r) => r.data),
+
+  // Coding Playground & Subject-Restricted Teacher Coding Lab
+  runCodingPlayground: (payload) => apiClient.post("/coding/run", payload, { timeout: 20000 }).then((r) => r.data),
+  getCodingChallenges: () => apiClient.get("/coding/student/challenges").then((r) => r.data),
+  runCodingChallenge: (id, payload) => apiClient.post(`/coding/student/challenges/${id}/run`, payload, { timeout: 25000 }).then((r) => r.data),
+  getCodingProjects: () => apiClient.get("/coding/student/projects").then((r) => r.data),
+  createCodingProject: (payload) => apiClient.post("/coding/student/projects", payload).then((r) => r.data),
+  updateCodingProject: (id, payload) => apiClient.put(`/coding/student/projects/${id}`, payload).then((r) => r.data),
+  deleteCodingProject: (id) => apiClient.delete(`/coding/student/projects/${id}`).then((r) => r.data),
+  getStudentCodingAssignments: () => apiClient.get("/coding/student/assignments").then((r) => r.data),
+  submitStudentCodingAssignment: (id, payload) =>
+    apiClient.post(`/coding/student/assignments/${id}/submit`, payload, { timeout: 30000 }).then((r) => r.data),
+  getTeacherCodingAssignments: (params) => apiClient.get("/coding/teacher/assignments", { params }).then((r) => r.data),
+  createTeacherCodingAssignment: (payload) => apiClient.post("/coding/teacher/assignments", payload).then((r) => r.data),
+  updateTeacherCodingAssignment: (id, payload) => apiClient.put(`/coding/teacher/assignments/${id}`, payload).then((r) => r.data),
+  deleteTeacherCodingAssignment: (id) => apiClient.delete(`/coding/teacher/assignments/${id}`).then((r) => r.data),
+  reviewCodingSubmission: (id, studentId, payload) =>
+    apiClient.patch(`/coding/teacher/assignments/${id}/submissions/${encodeURIComponent(studentId)}/review`, payload).then((r) => r.data)
 };
 
 export default apiClient;
