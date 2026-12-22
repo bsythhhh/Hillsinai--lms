@@ -27,7 +27,7 @@ async function seedDatabase({ force = true } = {}) {
           campusId: "hillsinai_issue",
           password: process.env.ISSUER_INITIAL_PASSWORD || "hill.issue",
           role: "issuer",
-          mustChangePassword: true
+          mustChangePassword: false
         });
       }
       return { skipped: true };
@@ -51,7 +51,7 @@ async function seedDatabase({ force = true } = {}) {
 
   const users = await User.create([
     { name: "Campus Admin", email: "admin@hillsinai.com", campusId: "Hillsinai", password: "hill.DBI", role: "admin" },
-    { name: "Hillsinai Certificate Issuer", email: "issuer@hillsinai.com", campusId: "hillsinai_issue", password: process.env.ISSUER_INITIAL_PASSWORD || "hill.issue", role: "issuer", mustChangePassword: true },
+    { name: "Hillsinai Certificate Issuer", email: "issuer@hillsinai.com", campusId: "hillsinai_issue", password: process.env.ISSUER_INITIAL_PASSWORD || "hill.issue", role: "issuer", mustChangePassword: false },
     { name: "Academic Coordinator", email: "coordinator@hillsinai.com", campusId: "coordinator", password: "hill.coord", role: "coordinator" },
     { name: "Student Relation Officer", email: "sro@hillsinai.com", campusId: "s.relation", password: "hill.student", role: "sro" },
     { name: "Finance Office", email: "finance@hillsinai.com", campusId: "finance", password: "hill.finance", role: "finance" },

@@ -106,12 +106,12 @@ export default function CertificatePortalDashboard() {
   useEffect(() => {
     const token = localStorage.getItem("hillsinai_jwt_token");
     if (!token || !issuer || issuer.role !== "issuer") {
-      navigate("/certificate-portal/login", { replace: true });
+      navigate("/portal/login", { replace: true });
     }
   }, [issuer, navigate]);
 
   const loadData = async () => {
-    if (!issuer || issuer.mustChangePassword) {
+    if (!issuer) {
       setLoading(false);
       return;
     }
@@ -127,11 +127,7 @@ export default function CertificatePortalDashboard() {
       setStudents(sRes.data || []);
       setPrograms(pRes.data || []);
     } catch (err) {
-      if (err?.response?.data?.code === "PASSWORD_CHANGE_REQUIRED") {
-        setIssuer((p) => ({ ...p, mustChangePassword: true }));
-      } else {
-        showToast(err?.response?.data?.message || err.message || "Failed to load portal data", "error");
-      }
+      showToast(err?.response?.data?.message || err.message || "Failed to load portal data", "error");
     } finally {
       setLoading(false);
     }
@@ -139,7 +135,7 @@ export default function CertificatePortalDashboard() {
 
   useEffect(() => {
     loadData();
-  }, [issuer?.mustChangePassword]);
+  }, []);
 
   useEffect(() => {
     QRCode.toDataURL("https://hillsinai-lms.vercel.app/verify-certificate/PREVIEW", { width: 120, margin: 1 })
@@ -172,7 +168,7 @@ export default function CertificatePortalDashboard() {
     localStorage.removeItem("hillsinai_jwt_token");
     localStorage.removeItem("hillsinai_issuer_user");
     localStorage.removeItem("hillsinai_user");
-    navigate("/certificate-portal/login", { replace: true });
+    navigate("/portal/login", { replace: true });
   };
 
   const handleCreateProgram = async (e) => {
@@ -423,34 +419,7 @@ export default function CertificatePortalDashboard() {
         </header>
 
         <main className="dash-content">
-          {issuer.mustChangePassword ? (
-            <div className="card-box" style={{ maxWidth: 480, margin: "24px auto" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                <Lock size={20} color="#344535" />
-                <h3>Change Initial Password Required</h3>
-              </div>
-              <p style={{ fontSize: 13, color: "#5b705d", marginBottom: 14 }}>
-                For institutional security, you must change the initial password before issuing or submitting certificates.
-              </p>
-              <form className="modal-form" onSubmit={handlePasswordChange}>
-                <div>
-                  <label>Current Initial Password</label>
-                  <input type="password" value={pwdForm.currentPassword} onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))} required />
-                </div>
-                <div>
-                  <label>New Password (min 8 characters)</label>
-                  <input type="password" minLength={8} value={pwdForm.newPassword} onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))} required />
-                </div>
-                <div>
-                  <label>Confirm New Password</label>
-                  <input type="password" minLength={8} value={pwdForm.confirmPassword} onChange={(e) => setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))} required />
-                </div>
-                <button type="submit" className="btn-primary btn-full" disabled={changingPwd}>
-                  {changingPwd ? "Updating..." : "Update Password & Unlock Portal"}
-                </button>
-              </form>
-            </div>
-          ) : tab === "dashboard" ? (
+          {tab === "dashboard" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div className="kpi-grid">
                 <KpiCard label="Total Certificates" value={stats.total} subtext="All created records" iconComponent={Award} />

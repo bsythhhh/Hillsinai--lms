@@ -162,13 +162,6 @@ async function issuerChangePassword(req, res, next) {
 }
 
 function requirePasswordChanged(req, res, next) {
-  if (req.user?.role === "issuer" && req.user?.mustChangePassword) {
-    return res.status(403).json({
-      success: false,
-      code: "PASSWORD_CHANGE_REQUIRED",
-      message: "You must change your initial password before accessing certificate issuing features."
-    });
-  }
   return next();
 }
 
