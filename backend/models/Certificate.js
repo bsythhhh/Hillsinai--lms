@@ -32,7 +32,7 @@ const certificateSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Draft", "Pending Approval", "Changes Requested", "Approved", "Rejected", "Published", "Revoked"],
+      enum: ["Draft", "PENDING_APPROVAL", "Pending Approval", "Changes Requested", "Approved", "Rejected", "Published", "Revoked"],
       default: "Draft",
       index: true
     },

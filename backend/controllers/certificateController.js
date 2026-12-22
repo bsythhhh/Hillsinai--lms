@@ -28,16 +28,21 @@ function signToken(id) {
   });
 }
 
+const PENDING_STATUSES = ["PENDING_APPROVAL", "Pending Approval"];
+const GENERIC_DEPTS = new Set(["", "all", "academic", "administration", "general"]);
+
 function getCoordinatorScope(user) {
-  const years = Array.isArray(user?.years) && user.years.length ? user.years : ["1st Year", "2nd Year", "3rd Year"];
-  const dept = user?.dept || "";
+  const hasExplicitYears = Array.isArray(user?.years) && user.years.length > 0;
+  const years = hasExplicitYears ? user.years : null;
+  const rawDept = String(user?.dept || "").trim();
+  const dept = GENERIC_DEPTS.has(rawDept.toLowerCase()) ? "" : rawDept;
   return { years, dept };
 }
 
 function assertCoordinatorScope(user, cert) {
   const scope = getCoordinatorScope(user);
-  if (cert.year && !scope.years.includes(cert.year)) return false;
-  if (scope.dept && cert.dept && cert.dept !== scope.dept) return false;
+  if (scope.years && cert.year && !scope.years.includes(cert.year)) return false;
+  if (scope.dept && cert.dept && cert.dept.toLowerCase() !== scope.dept.toLowerCase()) return false;
   return true;
 }
 
@@ -197,7 +202,7 @@ async function listIssuerCertificates(req, res, next) {
     const stats = {
       total: all.length,
       draft: all.filter((c) => c.status === "Draft").length,
-      pending: all.filter((c) => c.status === "Pending Approval").length,
+      pending: all.filter((c) => PENDING_STATUSES.includes(c.status)).length,
       changesRequested: all.filter((c) => c.status === "Changes Requested").length,
       approved: all.filter((c) => c.status === "Approved").length,
       rejected: all.filter((c) => c.status === "Rejected").length,
@@ -236,7 +241,7 @@ async function createCertificate(req, res, next) {
     const certificateId = await generateUniqueCertId();
     const verificationUrl = buildVerificationUrl(req, certificateId);
     const qrDataUrl = await generateCertificateQrDataUrl(verificationUrl);
-    const status = submitForApproval ? "Pending Approval" : "Draft";
+    const status = submitForApproval ? "PENDING_APPROVAL" : "Draft";
 
     const cert = new Certificate({
       certificateId,
@@ -329,7 +334,7 @@ async function submitCertificateForApproval(req, res, next) {
       return res.status(400).json({ success: false, message: `Cannot submit certificate in '${cert.status}' status` });
     }
 
-    cert.status = "Pending Approval";
+    cert.status = "PENDING_APPROVAL";
     cert.submittedAt = new Date();
     cert.rejectionRemarks = "";
     cert.changeRequestRemarks = "";
@@ -342,6 +347,7 @@ async function submitCertificateForApproval(req, res, next) {
 
     await regenerateAndStorePdf(cert);
     await cert.save();
+    console.log(`[Certificates][Submit] id=${cert.certificateId} studentId=${cert.studentId} status=${cert.status}`);
 
     await createNotification({
       title: `Certificate Approval Request: ${cert.studentName}`,
@@ -403,12 +409,19 @@ async function listCoordinatorCertificates(req, res, next) {
   try {
     const scope = getCoordinatorScope(req.user);
     const query = {
-      status: { $ne: "Draft" },
-      year: { $in: scope.years }
+      status: { $ne: "Draft" }
     };
-    if (scope.dept) query.dept = scope.dept;
+    if (scope.years) {
+      query.$or = [{ year: { $in: scope.years } }, { year: { $in: ["", null] } }];
+    }
+    if (scope.dept) {
+      query.dept = new RegExp(`^${scope.dept.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+    }
 
     const list = await Certificate.find(query).sort({ submittedAt: -1, updatedAt: -1 }).lean();
+    console.log(
+      `[Certificates][CoordinatorList] user=${req.user?.campusId || req.user?._id} years=${JSON.stringify(scope.years)} dept="${scope.dept}" count=${list.length}`
+    );
     res.json({ success: true, count: list.length, data: list });
   } catch (error) {
     next(error);
@@ -422,7 +435,7 @@ async function approveCertificate(req, res, next) {
     if (!assertCoordinatorScope(req.user, cert)) {
       return res.status(403).json({ success: false, message: "You can only approve certificates for your authorized classes/department" });
     }
-    if (cert.status !== "Pending Approval") {
+    if (!PENDING_STATUSES.includes(cert.status)) {
       return res.status(400).json({ success: false, message: `Certificate is currently '${cert.status}', not Pending Approval` });
     }
 
@@ -483,7 +496,7 @@ async function rejectCertificate(req, res, next) {
     if (!assertCoordinatorScope(req.user, cert)) {
       return res.status(403).json({ success: false, message: "Unauthorized class/department" });
     }
-    if (cert.status !== "Pending Approval") {
+    if (!PENDING_STATUSES.includes(cert.status)) {
       return res.status(400).json({ success: false, message: "Only pending certificates can be rejected" });
     }
 
@@ -528,7 +541,7 @@ async function requestCertificateChanges(req, res, next) {
     if (!assertCoordinatorScope(req.user, cert)) {
       return res.status(403).json({ success: false, message: "Unauthorized class/department" });
     }
-    if (cert.status !== "Pending Approval") {
+    if (!PENDING_STATUSES.includes(cert.status)) {
       return res.status(400).json({ success: false, message: "Only pending certificates can be returned for changes" });
     }
 

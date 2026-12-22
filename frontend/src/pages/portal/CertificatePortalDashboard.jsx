@@ -29,6 +29,7 @@ import "../../styles/dashboard.css";
 
 const STATUS_BADGE = {
   Draft: "badge-sage",
+  PENDING_APPROVAL: "badge-warn",
   "Pending Approval": "badge-warn",
   "Changes Requested": "badge-warn",
   Approved: "badge-info",
@@ -257,7 +258,7 @@ export default function CertificatePortalDashboard() {
   };
 
   const visibleCerts = useMemo(() => {
-    if (tab === "pending") return certs.filter((c) => ["Pending Approval", "Changes Requested"].includes(c.status));
+    if (tab === "pending") return certs.filter((c) => ["PENDING_APPROVAL", "Pending Approval", "Changes Requested"].includes(c.status));
     if (tab === "approved") return certs.filter((c) => ["Approved", "Published"].includes(c.status));
     if (tab === "rejected") return certs.filter((c) => c.status === "Rejected");
     return certs;

@@ -3,6 +3,7 @@ import { Award, CheckCircle2, XCircle, AlertCircle, Eye, Download, RefreshCw, Fi
 import { api } from "../../services/api";
 
 const STATUS_TABS = ["Pending Approval", "Approved", "Published", "Changes Requested", "Rejected", "All"];
+const isPendingStatus = (status) => status === "PENDING_APPROVAL" || status === "Pending Approval";
 
 export default function CoordinatorCertificatesPanel() {
   const [certs, setCerts] = useState([]);
@@ -72,12 +73,17 @@ export default function CoordinatorCertificatesPanel() {
     }
   };
 
-  const handleApprove = async (cert) => {
+  const handleApprove = async (cert, autoPublish = false) => {
     setSubmitting(true);
     setMessage({ type: "", text: "" });
     try {
-      await api.coordinatorApproveCertificate(cert._id, true);
-      setMessage({ type: "success", text: `Certificate ${cert.certificateId} approved and published to ${cert.studentName}.` });
+      await api.coordinatorApproveCertificate(cert._id, autoPublish);
+      setMessage({
+        type: "success",
+        text: autoPublish
+          ? `Certificate ${cert.certificateId} approved and published to ${cert.studentName}.`
+          : `Certificate ${cert.certificateId} approved. Issuer can now publish it to ${cert.studentName}.`
+      });
       await loadCertificates();
     } catch (err) {
       setMessage({ type: "error", text: err?.response?.data?.message || "Failed to approve certificate." });
@@ -113,13 +119,15 @@ export default function CoordinatorCertificatesPanel() {
   };
 
   const counts = {
-    pending: certs.filter((c) => c.status === "Pending Approval").length,
+    pending: certs.filter((c) => isPendingStatus(c.status)).length,
     approved: certs.filter((c) => c.status === "Approved" || c.status === "Published").length,
     rejected: certs.filter((c) => c.status === "Rejected" || c.status === "Changes Requested").length,
   };
 
   const filtered = certs.filter((c) => {
-    const matchesStatus = filterStatus === "All" || c.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "All" ||
+      (filterStatus === "Pending Approval" ? isPendingStatus(c.status) : c.status === filterStatus);
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -227,14 +235,14 @@ export default function CoordinatorCertificatesPanel() {
                       className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                         cert.status === "Published" || cert.status === "Approved"
                           ? "bg-emerald-100 text-emerald-800"
-                          : cert.status === "Pending Approval"
+                          : isPendingStatus(cert.status)
                           ? "bg-amber-100 text-amber-800"
                           : cert.status === "Rejected" || cert.status === "Revoked"
                           ? "bg-red-100 text-red-700"
                           : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {cert.status}
+                      {isPendingStatus(cert.status) ? "Pending Approval" : cert.status}
                     </span>
                     <span className="text-xs text-[#6B7666]">{cert.certificateType}</span>
                   </div>
@@ -265,12 +273,19 @@ export default function CoordinatorCertificatesPanel() {
                   >
                     <Download className="w-3.5 h-3.5" /> Download
                   </button>
-                  {cert.status === "Pending Approval" && (
+                  {isPendingStatus(cert.status) && (
                     <>
                       <button
                         disabled={submitting}
-                        onClick={() => handleApprove(cert)}
+                        onClick={() => handleApprove(cert, false)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </button>
+                      <button
+                        disabled={submitting}
+                        onClick={() => handleApprove(cert, true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C241B] text-white text-xs font-semibold hover:bg-[#2A3528] disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve & Publish
                       </button>
