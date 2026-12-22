@@ -15,6 +15,7 @@ const auditLogSchema = new mongoose.Schema(
 const certificateSchema = new mongoose.Schema(
   {
     certificateId: { type: String, required: true, unique: true, index: true },
+    recipientRole: { type: String, enum: ["student", "teacher"], default: "student", index: true },
     studentId: { type: String, required: true, index: true },
     studentName: { type: String, required: true, trim: true },
     dept: { type: String, default: "Work Integrated BCA", trim: true },

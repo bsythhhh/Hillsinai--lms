@@ -100,7 +100,7 @@ const NAV_ITEMS = [
   { id: "module-test", label: "Module Test", category: "Academics", icon: FilePenLine, roles: ["student"] },
   { id: "module-test-monitoring", label: "Module Test Monitoring", category: "Operations", icon: ClipboardCheck, roles: ["admin", "coordinator"] },
   { id: "certificate-approval", label: "Certificate Approval", category: "Operations", icon: Award, roles: ["coordinator"] },
-  { id: "my-certificates", label: "My Certificates", category: "Academics", icon: Award, roles: ["student"] },
+  { id: "my-certificates", label: "My Certificates", category: "Academics", icon: Award, roles: ["student", "teacher", "faculty"] },
   { id: "fees", label: "Fee Management", category: "Operations", icon: Wallet, roles: ["admin", "finance", "faculty", "student"] },
   { id: "events", label: "Events & Notices", category: "Engagement", icon: Megaphone, roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
   { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },

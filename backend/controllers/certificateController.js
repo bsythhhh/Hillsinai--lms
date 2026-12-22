@@ -41,6 +41,7 @@ function getCoordinatorScope(user) {
 }
 
 function assertCoordinatorScope(user, cert) {
+  if (cert.recipientRole === "teacher" || cert.year === "Faculty") return true;
   const scope = getCoordinatorScope(user);
   if (scope.years && cert.year && !scope.years.includes(cert.year)) return false;
   if (scope.dept && cert.dept && cert.dept.toLowerCase() !== scope.dept.toLowerCase()) return false;
@@ -170,6 +171,34 @@ async function searchStudentsForIssuer(req, res, next) {
   try {
     const q = String(req.query.q || "").trim();
     const year = String(req.query.year || "").trim();
+    const recipientRole = String(req.query.recipientRole || "student").trim().toLowerCase();
+
+    if (recipientRole === "teacher") {
+      const tQuery = { role: { $in: ["teacher", "faculty"] } };
+      if (q) {
+        tQuery.$or = [
+          { name: { $regex: q, $options: "i" } },
+          { campusId: { $regex: q, $options: "i" } },
+          { designation: { $regex: q, $options: "i" } },
+          { dept: { $regex: q, $options: "i" } }
+        ];
+      }
+      const teachers = await User.find(tQuery)
+        .select("campusId name dept designation years email")
+        .sort({ campusId: 1 })
+        .limit(200)
+        .lean();
+      const mapped = teachers.map((t) => ({
+        studentId: t.campusId,
+        name: t.name,
+        dept: t.designation || t.dept || "Faculty",
+        year: "Faculty",
+        email: t.email || "",
+        recipientRole: "teacher"
+      }));
+      return res.json({ success: true, data: mapped });
+    }
+
     const query = {};
     if (year && year !== "All") {
       query.year = year;
@@ -186,7 +215,7 @@ async function searchStudentsForIssuer(req, res, next) {
       .sort({ year: 1, studentId: 1 })
       .limit(200)
       .lean();
-    res.json({ success: true, data: students });
+    res.json({ success: true, data: students.map((s) => ({ ...s, recipientRole: "student" })) });
   } catch (error) {
     next(error);
   }
@@ -265,6 +294,7 @@ async function createCertificate(req, res, next) {
   try {
     const {
       studentId,
+      recipientRole = "student",
       title,
       certificateType = "Course Completion",
       programId = null,
@@ -279,12 +309,35 @@ async function createCertificate(req, res, next) {
 
     const resolvedCourse = String(courseName || programName || "").trim();
     if (!studentId || !String(title || "").trim() || !resolvedCourse || !String(description || "").trim() || !issueDate) {
-      return res.status(400).json({ success: false, message: "Student, title, program/course, description, and issue date are required" });
+      return res.status(400).json({ success: false, message: "Recipient, title, program/course, description, and issue date are required" });
     }
 
-    const student = await Student.findOne({ studentId: String(studentId).trim() }).lean();
-    if (!student) {
-      return res.status(404).json({ success: false, message: "Selected student record not found in LMS" });
+    let recipient = null;
+    const isTeacher = String(recipientRole).toLowerCase() === "teacher";
+    if (isTeacher) {
+      const teacher = await User.findOne({ campusId: String(studentId).trim(), role: { $in: ["teacher", "faculty"] } }).lean();
+      if (!teacher) {
+        return res.status(404).json({ success: false, message: "Selected teacher record not found in LMS" });
+      }
+      recipient = {
+        studentId: teacher.campusId,
+        name: teacher.name,
+        dept: teacher.designation || teacher.dept || "Faculty",
+        year: "Faculty",
+        recipientRole: "teacher"
+      };
+    } else {
+      const student = await Student.findOne({ studentId: String(studentId).trim() }).lean();
+      if (!student) {
+        return res.status(404).json({ success: false, message: "Selected student record not found in LMS" });
+      }
+      recipient = {
+        studentId: student.studentId,
+        name: student.name,
+        dept: student.dept || "Work Integrated BCA",
+        year: student.year || "1st Year",
+        recipientRole: "student"
+      };
     }
 
     const certificateId = await generateUniqueCertId();
@@ -294,10 +347,11 @@ async function createCertificate(req, res, next) {
 
     const cert = new Certificate({
       certificateId,
-      studentId: student.studentId,
-      studentName: student.name,
-      dept: student.dept || "Work Integrated BCA",
-      year: student.year || "1st Year",
+      recipientRole: recipient.recipientRole,
+      studentId: recipient.studentId,
+      studentName: recipient.name,
+      dept: recipient.dept,
+      year: recipient.year,
       title: String(title).trim(),
       certificateType: String(certificateType).trim(),
       programId: programId || null,
@@ -377,6 +431,20 @@ async function updateIssuerCertificate(req, res, next) {
   }
 }
 
+async function deleteIssuerCertificate(req, res, next) {
+  try {
+    const cert = await Certificate.findOne({ _id: req.params.id, issuerId: req.user._id });
+    if (!cert) return res.status(404).json({ success: false, message: "Certificate not found" });
+    if (cert.pdfUrl) {
+      await deleteStoredMediaByUrl(cert.pdfUrl);
+    }
+    await cert.deleteOne();
+    res.json({ success: true, message: "Certificate deleted" });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function submitCertificateForApproval(req, res, next) {
   try {
     const cert = await Certificate.findOne({ _id: req.params.id, issuerId: req.user._id });
@@ -441,8 +509,8 @@ async function publishApprovedCertificate(req, res, next) {
       title: `Certificate Published: ${cert.title}`,
       message: `Your certificate (${cert.certificateId}) is now available in My Certificates.`,
       category: "update",
-      targetRoles: ["student"],
-      targetYear: cert.year,
+      targetRoles: [cert.recipientRole === "teacher" ? "teacher" : "student"],
+      targetYear: cert.recipientRole === "teacher" ? "" : cert.year,
       targetStudentId: cert.studentId,
       sourceId: cert._id,
       linkTab: "my-certificates",
@@ -463,10 +531,20 @@ async function listCoordinatorCertificates(req, res, next) {
       status: { $ne: "Draft" }
     };
     if (scope.years) {
-      query.$or = [{ year: { $in: scope.years } }, { year: { $in: ["", null] } }];
+      query.$or = [
+        { recipientRole: "teacher" },
+        { year: { $in: [...scope.years, "Faculty", "", null] } }
+      ];
     }
     if (scope.dept) {
-      query.dept = new RegExp(`^${scope.dept.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+      query.$and = [
+        {
+          $or: [
+            { recipientRole: "teacher" },
+            { dept: new RegExp(`^${scope.dept.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }
+          ]
+        }
+      ];
     }
 
     const list = await Certificate.find(query).sort({ submittedAt: -1, updatedAt: -1 }).lean();
@@ -521,8 +599,8 @@ async function approveCertificate(req, res, next) {
         title: `New Certificate Issued: ${cert.title}`,
         message: `Congratulations ${cert.studentName}! Your certificate (${cert.certificateId}) is now ready in My Certificates.`,
         category: "update",
-        targetRoles: ["student"],
-        targetYear: cert.year,
+        targetRoles: [cert.recipientRole === "teacher" ? "teacher" : "student"],
+        targetYear: cert.recipientRole === "teacher" ? "" : cert.year,
         targetStudentId: cert.studentId,
         sourceId: cert._id,
         linkTab: "my-certificates",
@@ -667,7 +745,7 @@ async function streamCertificatePdf(req, res, next) {
     if (!cert) return res.status(404).json({ success: false, message: "Certificate not found" });
 
     const role = req.user.role;
-    if (role === "student") {
+    if (role === "student" || role === "teacher" || role === "faculty") {
       const sid = req.user.studentId || req.user.campusId;
       if (cert.studentId !== sid || cert.status !== "Published") {
         return res.status(403).json({ success: false, message: "Unauthorized access to certificate PDF" });
@@ -743,6 +821,37 @@ async function verifyCertificatePublic(req, res, next) {
   }
 }
 
+async function deleteCoordinatorCertificate(req, res, next) {
+  try {
+    const cert = await Certificate.findById(req.params.id);
+    if (!cert) return res.status(404).json({ success: false, message: "Certificate not found" });
+    if (!assertCoordinatorScope(req.user, cert)) {
+      return res.status(403).json({ success: false, message: "Unauthorized class/department" });
+    }
+    if (cert.pdfUrl) await deleteStoredMediaByUrl(cert.pdfUrl);
+    await cert.deleteOne();
+    res.json({ success: true, message: "Certificate deleted by coordinator" });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteMyStudentCertificate(req, res, next) {
+  try {
+    const sid = req.user.studentId || req.user.campusId;
+    const cert = await Certificate.findOne({
+      _id: req.params.id,
+      studentId: sid
+    });
+    if (!cert) return res.status(404).json({ success: false, message: "Certificate not found" });
+    if (cert.pdfUrl) await deleteStoredMediaByUrl(cert.pdfUrl);
+    await cert.deleteOne();
+    res.json({ success: true, message: "Certificate deleted" });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   issuerLogin,
   issuerChangePassword,
@@ -754,14 +863,17 @@ module.exports = {
   listIssuerCertificates,
   createCertificate,
   updateIssuerCertificate,
+  deleteIssuerCertificate,
   submitCertificateForApproval,
   publishApprovedCertificate,
   listCoordinatorCertificates,
   approveCertificate,
   rejectCertificate,
   requestCertificateChanges,
+  deleteCoordinatorCertificate,
   revokeCertificate,
   getMyStudentCertificates,
+  deleteMyStudentCertificate,
   streamCertificatePdf,
   verifyCertificatePublic
 };

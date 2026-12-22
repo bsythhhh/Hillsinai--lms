@@ -81,10 +81,12 @@ export default function CertificatePortalDashboard() {
     description: "Has successfully demonstrated outstanding academic dedication and completed all programme milestones."
   });
 
-  // Student search (with Year filter) & Issue form
+  // Recipient search (Students by Year OR Teachers) & Issue form
+  const [recipientType, setRecipientType] = useState("student"); // "student" | "teacher"
   const [selectedYear, setSelectedYear] = useState("All");
   const [studentQuery, setStudentQuery] = useState("");
   const [students, setStudents] = useState([]);
+  const [teachers, setTeachers] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -120,14 +122,16 @@ export default function CertificatePortalDashboard() {
     }
     setLoading(true);
     try {
-      const [cRes, sRes, pRes] = await Promise.all([
+      const [cRes, sRes, tRes, pRes] = await Promise.all([
         api.issuerListCertificates("all"),
-        api.issuerSearchStudents("", ""),
+        api.issuerSearchStudents("", "", "student"),
+        api.issuerSearchStudents("", "", "teacher"),
         api.issuerListPrograms()
       ]);
       setCerts(cRes.data || []);
       setStats(cRes.stats || { total: 0, pending: 0, approved: 0, rejected: 0, published: 0 });
       setStudents(sRes.data || []);
+      setTeachers(tRes.data || []);
       setPrograms(pRes.data || []);
     } catch (err) {
       showToast(err?.response?.data?.message || err.message || "Failed to load portal data", "error");
@@ -238,8 +242,9 @@ export default function CertificatePortalDashboard() {
 
   const filteredStudents = useMemo(() => {
     const q = studentQuery.trim().toLowerCase();
-    return students.filter((s) => {
-      const matchesYear = selectedYear === "All" || s.year === selectedYear;
+    const list = recipientType === "teacher" ? teachers : students;
+    return list.filter((s) => {
+      const matchesYear = recipientType === "teacher" || selectedYear === "All" || s.year === selectedYear;
       const matchesQuery =
         !q ||
         (s.name || "").toLowerCase().includes(q) ||
@@ -247,7 +252,7 @@ export default function CertificatePortalDashboard() {
         (s.dept || "").toLowerCase().includes(q);
       return matchesYear && matchesQuery;
     });
-  }, [students, selectedYear, studentQuery]);
+  }, [recipientType, teachers, students, selectedYear, studentQuery]);
 
   const handleSaveCertificate = async (submitForApproval) => {
     if (saving) return;
@@ -266,6 +271,7 @@ export default function CertificatePortalDashboard() {
       } else {
         await api.issuerCreateCertificate({
           studentId: selectedStudent.studentId,
+          recipientRole: selectedStudent.recipientRole || recipientType,
           programId: selectedProgram?._id || null,
           programName: selectedProgram?.name || form.courseName,
           ...form,
@@ -348,6 +354,17 @@ export default function CertificatePortalDashboard() {
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || err.message || "Resubmit failed", "error");
+    }
+  };
+
+  const handleDeleteCertificate = async (cert) => {
+    if (!window.confirm(`Delete certificate ${cert.certificateId} for ${cert.studentName}?`)) return;
+    try {
+      await api.issuerDeleteCertificate(cert._id);
+      showToast(`Certificate ${cert.certificateId} deleted.`);
+      loadData();
+    } catch (err) {
+      showToast(err?.response?.data?.message || err.message || "Delete failed", "error");
     }
   };
 
@@ -640,6 +657,9 @@ export default function CertificatePortalDashboard() {
                               {c.status === "Approved" && (
                                 <button type="button" className="btn-primary" onClick={() => handlePublish(c)}>Publish</button>
                               )}
+                              <button type="button" className="btn-danger" onClick={() => handleDeleteCertificate(c)} aria-label="Delete certificate">
+                                <Trash2 size={13} /> Delete
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -669,22 +689,43 @@ export default function CertificatePortalDashboard() {
                 {!editingId && (
                   <div style={{ marginBottom: 16, padding: 12, borderRadius: 12, background: "#f7f9f5", border: "1px solid #dfe6dc" }}>
                     <label style={{ fontSize: 12.5, fontWeight: 700, color: "#1b261d", display: "block", marginBottom: 8 }}>
-                      1. Choose Year &amp; Select Registered LMS Student ({filteredStudents.length} shown)
+                      1. Select Recipient Type, Year &amp; Registered {recipientType === "teacher" ? "Teacher" : "Student"} ({filteredStudents.length} shown)
                     </label>
 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-                      {YEAR_OPTIONS.map((yr) => (
-                        <button
-                          key={yr}
-                          type="button"
-                          onClick={() => setSelectedYear(yr)}
-                          className={selectedYear === yr ? "btn-primary" : "btn-soft"}
-                          style={{ padding: "6px 12px", fontSize: 12 }}
-                        >
-                          {yr === "All" ? "All Years" : yr}
-                        </button>
-                      ))}
+                      <button
+                        type="button"
+                        onClick={() => { setRecipientType("student"); setSelectedStudent(null); }}
+                        className={recipientType === "student" ? "btn-primary" : "btn-soft"}
+                        style={{ padding: "6px 12px", fontSize: 12 }}
+                      >
+                        Students ({students.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setRecipientType("teacher"); setSelectedStudent(null); }}
+                        className={recipientType === "teacher" ? "btn-primary" : "btn-soft"}
+                        style={{ padding: "6px 12px", fontSize: 12 }}
+                      >
+                        Teachers ({teachers.length})
+                      </button>
                     </div>
+
+                    {recipientType === "student" && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+                        {YEAR_OPTIONS.map((yr) => (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => setSelectedYear(yr)}
+                            className={selectedYear === yr ? "btn-primary" : "btn-soft"}
+                            style={{ padding: "6px 12px", fontSize: 12 }}
+                          >
+                            {yr === "All" ? "All Years" : yr}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="search-box" style={{ width: "100%", maxWidth: "100%", marginBottom: 10 }}>
                       <Search size={15} />
@@ -835,6 +876,9 @@ export default function CertificatePortalDashboard() {
                               {c.status === "Approved" && (
                                 <button type="button" className="btn-primary" onClick={() => handlePublish(c)}>Publish</button>
                               )}
+                              <button type="button" className="btn-danger" onClick={() => handleDeleteCertificate(c)} aria-label="Delete certificate">
+                                <Trash2 size={13} /> Delete
+                              </button>
                             </div>
                           </td>
                         </tr>

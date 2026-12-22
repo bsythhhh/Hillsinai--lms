@@ -312,8 +312,8 @@ export const api = {
     apiClient.post("/certificates/issuer/login", { username, password }, { timeout: TIMEOUT_AUTH }).then((r) => r.data),
   issuerChangePassword: (payload) =>
     apiClient.post("/certificates/issuer/change-password", payload).then((r) => r.data),
-  issuerSearchStudents: (q = "", year = "") =>
-    apiClient.get("/certificates/issuer/students", { params: { q, year } }).then((r) => r.data),
+  issuerSearchStudents: (q = "", year = "", recipientRole = "student") =>
+    apiClient.get("/certificates/issuer/students", { params: { q, year, recipientRole } }).then((r) => r.data),
   issuerListPrograms: () =>
     apiClient.get("/certificates/issuer/programs").then((r) => r.data),
   issuerCreateProgram: (payload) =>
@@ -326,6 +326,8 @@ export const api = {
     apiClient.post("/certificates/issuer/create", payload).then((r) => r.data),
   issuerUpdateCertificate: (id, payload) =>
     apiClient.put(`/certificates/issuer/${id}`, payload).then((r) => r.data),
+  issuerDeleteCertificate: (id) =>
+    apiClient.delete(`/certificates/issuer/${id}`).then((r) => r.data),
   issuerSubmitCertificate: (id) =>
     apiClient.post(`/certificates/issuer/${id}/submit`).then((r) => r.data),
   issuerPublishCertificate: (id) =>
@@ -338,10 +340,14 @@ export const api = {
     apiClient.post(`/certificates/coordinator/${id}/reject`, { remarks }).then((r) => r.data),
   coordinatorRequestCertificateChanges: (id, remarks) =>
     apiClient.post(`/certificates/coordinator/${id}/request-changes`, { remarks }).then((r) => r.data),
+  coordinatorDeleteCertificate: (id) =>
+    apiClient.delete(`/certificates/coordinator/${id}`).then((r) => r.data),
   adminRevokeCertificate: (id, reason = "") =>
     apiClient.post(`/certificates/admin/${id}/revoke`, { reason }).then((r) => r.data),
   studentListCertificates: () =>
     apiClient.get("/certificates/student/mine").then((r) => r.data),
+  studentDeleteCertificate: (id) =>
+    apiClient.delete(`/certificates/student/${id}`).then((r) => r.data),
   getCertificatePdfBlob: (id, download = false) =>
     apiClient
       .get(`/certificates/${id}/pdf${download ? "?download=1" : ""}`, { responseType: "blob", timeout: TIMEOUT_UPLOAD })

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Award, CheckCircle2, XCircle, AlertCircle, Eye, Download, RefreshCw, Search, Clock, FileCheck2, FolderOpen } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle2, XCircle, AlertCircle, Eye, Download, RefreshCw, Search, Clock, FileCheck2, FolderOpen, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
 import KpiCard from "../../components/KpiCard";
 import Modal from "../../components/Modal";
@@ -132,6 +132,21 @@ export default function CoordinatorCertificatesPanel() {
       await loadCertificates();
     } catch (err) {
       setMessage({ type: "error", text: err?.response?.data?.message || err.message || "Action failed." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (cert) => {
+    if (!window.confirm(`Delete certificate ${cert.certificateId} for ${cert.studentName}?`)) return;
+    setSubmitting(true);
+    setMessage({ type: "", text: "" });
+    try {
+      await api.coordinatorDeleteCertificate(cert._id);
+      setMessage({ type: "success", text: `Certificate ${cert.certificateId} deleted.` });
+      await loadCertificates();
+    } catch (err) {
+      setMessage({ type: "error", text: err?.response?.data?.message || err.message || "Delete failed." });
     } finally {
       setSubmitting(false);
     }
@@ -353,7 +368,7 @@ export default function CoordinatorCertificatesPanel() {
                     </div>
                     <strong style={{ fontSize: 15.5, color: "#141e14" }}>{cert.title}</strong>
                     <div style={{ fontSize: 13.5, color: "#344535" }}>
-                      Student: <strong>{cert.studentName}</strong> ({cert.studentId}) · {cert.dept || "N/A"} · {cert.year || "N/A"}
+                      {cert.recipientRole === "teacher" ? "Teacher" : "Student"}: <strong>{cert.studentName}</strong> ({cert.studentId}) · {cert.dept || "N/A"} · {cert.year || "N/A"}
                     </div>
                     <div style={{ fontSize: 12.5, color: "#344535" }}>
                       Program: <strong>{cert.programName || cert.courseName || "—"}</strong> · Issue Date: {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : "—"} · Issuer: {cert.issuerName || "Certificate Issuer"}
@@ -371,6 +386,9 @@ export default function CoordinatorCertificatesPanel() {
                     </button>
                     <button type="button" className="btn-soft" onClick={() => downloadPdf(cert)}>
                       <Download size={14} /> <span>Download PDF</span>
+                    </button>
+                    <button type="button" className="btn-danger" disabled={submitting} onClick={() => handleDelete(cert)}>
+                      <Trash2 size={14} /> <span>Delete</span>
                     </button>
                     {isPendingStatus(cert.status) && (
                       <>

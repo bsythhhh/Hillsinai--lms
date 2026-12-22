@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Award, Download, Eye, QrCode, ExternalLink } from "lucide-react";
+import { Award, Download, Eye, QrCode, ExternalLink, Trash2 } from "lucide-react";
 import { api } from "../../services/api";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
@@ -30,7 +30,17 @@ export default function StudentCertificatesPanel() {
   }, []);
 
   useEffect(() => {
-    return () => {
+    const handleDelete = async (cert) => {
+    if (!window.confirm(`Delete certificate ${cert.certificateId}?`)) return;
+    try {
+      await api.studentDeleteCertificate(cert._id);
+      setCerts((prev) => prev.filter((c) => c._id !== cert._id));
+    } catch (err) {
+      setError(err?.response?.data?.message || err.message || "Failed to delete certificate.");
+    }
+  };
+
+  return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
@@ -64,6 +74,16 @@ export default function StudentCertificatesPanel() {
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
       setError("Failed to download PDF.");
+    }
+  };
+
+  const handleDelete = async (cert) => {
+    if (!window.confirm(`Delete certificate ${cert.certificateId}?`)) return;
+    try {
+      await api.studentDeleteCertificate(cert._id);
+      setCerts((prev) => prev.filter((c) => c._id !== cert._id));
+    } catch (err) {
+      setError(err?.response?.data?.message || err.message || "Failed to delete certificate.");
     }
   };
 
@@ -126,6 +146,9 @@ export default function StudentCertificatesPanel() {
                 </button>
                 <button type="button" className="btn-soft" onClick={() => setQrCert(cert)}>
                   <QrCode size={14} /> <span>QR Code</span>
+                </button>
+                <button type="button" className="btn-danger" onClick={() => handleDelete(cert)}>
+                  <Trash2 size={14} /> <span>Delete</span>
                 </button>
               </div>
             </div>
