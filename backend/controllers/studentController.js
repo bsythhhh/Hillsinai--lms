@@ -170,11 +170,28 @@ const getStaff = async (req, res, next) => {
       StaffAttendance.find({ date: targetDate }),
       getCollegeDayStatus(targetDate)
     ]);
-    const attMap = Object.fromEntries(attRecords.map((r) => [r.staffId, r.status]));
+    const attMap = Object.fromEntries(attRecords.map((r) => [r.staffId, r]));
 
     const data = staff.map((s) => {
       const obj = s.toObject();
-      obj.dateStatus = dayStatus.isLeave ? "On Leave" : attMap[obj.campusId] || obj.staffStatus || "Present";
+      const rec = attMap[obj.campusId];
+      if (dayStatus.isLeave) {
+        obj.dateStatus = "On Leave";
+        obj.forenoon = "On Leave";
+        obj.afternoon = "On Leave";
+        obj.attendanceValue = 0;
+      } else if (rec) {
+        obj.dateStatus = rec.status;
+        obj.forenoon = rec.forenoon || (rec.status === "Present" ? "Present" : rec.status === "Half Day" ? "Present" : rec.status);
+        obj.afternoon = rec.afternoon || (rec.status === "Present" ? "Present" : rec.status === "Half Day" ? "On Leave" : rec.status);
+        obj.attendanceValue = typeof rec.attendanceValue === "number" ? rec.attendanceValue : rec.status === "Present" ? 1 : rec.status === "Half Day" ? 0.5 : 0;
+      } else {
+        const fallback = obj.staffStatus || "Present";
+        obj.dateStatus = fallback;
+        obj.forenoon = fallback === "Half Day" ? "Present" : fallback;
+        obj.afternoon = fallback === "Half Day" ? "On Leave" : fallback;
+        obj.attendanceValue = fallback === "Present" ? 1 : fallback === "Half Day" ? 0.5 : 0;
+      }
       return obj;
     });
     res.json({ success: true, count: data.length, isLeaveDay: dayStatus.isLeave, leaveInfo: dayStatus, data });
@@ -248,6 +265,44 @@ const toggleStaffStatus = async (req, res, next) => {
   }
 };
 
+function computeSessionAttendance(entry) {
+  let forenoon = entry.forenoon;
+  let afternoon = entry.afternoon;
+
+  if (!forenoon || !afternoon) {
+    const s = entry.status || "Present";
+    if (s === "Half Day") {
+      forenoon = forenoon || "Present";
+      afternoon = afternoon || "On Leave";
+    } else {
+      forenoon = forenoon || s;
+      afternoon = afternoon || s;
+    }
+  }
+
+  const fnPresent = forenoon === "Present";
+  const anPresent = afternoon === "Present";
+
+  let status = "Absent";
+  let attendanceValue = 0;
+
+  if (fnPresent && anPresent) {
+    status = "Present";
+    attendanceValue = 1;
+  } else if (fnPresent || anPresent) {
+    status = "Half Day";
+    attendanceValue = 0.5;
+  } else if (forenoon === "On Leave" && afternoon === "On Leave") {
+    status = "On Leave";
+    attendanceValue = 0;
+  } else {
+    status = "Absent";
+    attendanceValue = 0;
+  }
+
+  return { forenoon, afternoon, status, attendanceValue };
+}
+
 const markStaffAttendance = async (req, res, next) => {
   try {
     const { date, entries } = req.body;
@@ -259,10 +314,24 @@ const markStaffAttendance = async (req, res, next) => {
         message: `College is on leave on ${targetDate} (${dayStatus.label}). Teacher attendance is automatically On Leave.`
       });
     }
-    const ops = entries.map((e) => ({
+    const normalized = entries.map((e) => ({
+      staffId: e.staffId,
+      ...computeSessionAttendance(e)
+    }));
+    const ops = normalized.map((e) => ({
       updateOne: {
         filter: { date: targetDate, staffId: e.staffId },
-        update: { $set: { date: targetDate, staffId: e.staffId, status: e.status, markedBy: req.user._id } },
+        update: {
+          $set: {
+            date: targetDate,
+            staffId: e.staffId,
+            forenoon: e.forenoon,
+            afternoon: e.afternoon,
+            status: e.status,
+            attendanceValue: e.attendanceValue,
+            markedBy: req.user._id
+          }
+        },
         upsert: true
       }
     }));
@@ -270,10 +339,10 @@ const markStaffAttendance = async (req, res, next) => {
     const today = new Date().toISOString().slice(0, 10);
     if (targetDate === today) {
       await Promise.all(
-        entries.map((e) => User.updateOne({ campusId: e.staffId }, { $set: { staffStatus: e.status } }))
+        normalized.map((e) => User.updateOne({ campusId: e.staffId }, { $set: { staffStatus: e.status } }))
       );
     }
-    res.json({ success: true, message: "Staff attendance updated" });
+    res.json({ success: true, message: "Staff attendance updated", data: normalized });
   } catch (error) {
     next(error);
   }
@@ -291,7 +360,16 @@ const getMyTeacherProfile = async (req, res, next) => {
       Attendance.countDocuments({ markedBy: teacher._id })
     ]);
 
-    const presentDays = attHistory.filter((a) => a.status === "Present").length;
+    const presentDays = Number(
+      attHistory
+        .reduce((sum, a) => {
+          if (typeof a.attendanceValue === "number") return sum + a.attendanceValue;
+          if (a.status === "Present") return sum + 1;
+          if (a.status === "Half Day") return sum + 0.5;
+          return sum;
+        }, 0)
+        .toFixed(1)
+    );
     const totalDays = attHistory.length;
     const attPct = totalDays ? Math.round((presentDays / totalDays) * 100) : 100;
     const submissionsCount = assignments.reduce((acc, a) => acc + (a.submissions?.length || 0), 0);

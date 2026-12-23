@@ -73,10 +73,17 @@ export default function StaffPanel({ showToast }) {
     load();
   }, [search, date]);
 
-  const setAttendance = async (staffId, status) => {
+  const setSessionAttendance = async (staffRecord, session, value) => {
     try {
-      await api.markStaffAttendance(date, [{ staffId, status }]);
-      showToast(`Marked ${staffId} as ${status}`);
+      const forenoon = session === "forenoon" ? value : (staffRecord.forenoon || "Present");
+      const afternoon = session === "afternoon" ? value : (staffRecord.afternoon || "Present");
+      await api.markStaffAttendance(date, [{ staffId: staffRecord.campusId, forenoon, afternoon }]);
+      const isHalf = (forenoon === "Present") !== (afternoon === "Present");
+      showToast(
+        isHalf
+          ? `Marked ${staffRecord.name}: Half Day Leave (0.5 Attendance)`
+          : `Updated ${staffRecord.name} (${session === "forenoon" ? "Forenoon" : "Afternoon"}: ${value})`
+      );
       load();
     } catch (err) {
       showToast(err.message, "error");
@@ -85,8 +92,11 @@ export default function StaffPanel({ showToast }) {
 
   const markAllPresent = async () => {
     try {
-      await api.markStaffAttendance(date, staff.map((s) => ({ staffId: s.campusId, status: "Present" })));
-      showToast(`Marked all teachers Present for ${date}`);
+      await api.markStaffAttendance(
+        date,
+        staff.map((s) => ({ staffId: s.campusId, forenoon: "Present", afternoon: "Present", status: "Present" }))
+      );
+      showToast(`Marked all teachers Present (Forenoon & Afternoon) for ${date}`);
       load();
     } catch (err) {
       showToast(err.message, "error");
@@ -273,26 +283,71 @@ export default function StaffPanel({ showToast }) {
     {
       key: "attendance",
       label: `Attendance (${date})`,
-      render: (s) =>
-        dayInfo.isLeave ? (
-          <span className="badge badge-warn">On Leave (College Leave)</span>
-        ) : canEdit ? (
-          <div className="action-btns">
-            {["Present", "Absent", "On Leave"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                className={`badge ${s.dateStatus === st ? (st === "Present" ? "badge-success" : st === "Absent" ? "badge-danger" : "badge-warn") : "badge-sage"}`}
-                style={{ border: "none", cursor: "pointer" }}
-                onClick={() => setAttendance(s.campusId, st)}
-              >
-                {st}
-              </button>
-            ))}
+      render: (s) => {
+        const fn = s.forenoon || "Present";
+        const an = s.afternoon || "Present";
+        const badgeCls =
+          s.dateStatus === "Present"
+            ? "badge-success"
+            : s.dateStatus === "Half Day"
+            ? "badge-info"
+            : s.dateStatus === "Absent"
+            ? "badge-danger"
+            : "badge-warn";
+        const summaryLabel =
+          s.dateStatus === "Half Day"
+            ? "Half Day (0.5)"
+            : s.dateStatus === "Present"
+            ? "Present (1.0)"
+            : s.dateStatus;
+
+        if (dayInfo.isLeave) {
+          return <span className="badge badge-warn">On Leave (College Leave)</span>;
+        }
+        if (!canEdit) {
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span className={`badge ${badgeCls}`}>{summaryLabel}</span>
+              <small style={{ color: "#5b705d" }}>FN: {fn} · AN: {an}</small>
+            </div>
+          );
+        }
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", minWidth: 24 }}>FN:</span>
+              {["Present", "Absent", "On Leave"].map((st) => (
+                <button
+                  key={`fn-${st}`}
+                  type="button"
+                  className={`badge ${fn === st ? (st === "Present" ? "badge-success" : st === "Absent" ? "badge-danger" : "badge-warn") : "badge-sage"}`}
+                  style={{ border: "none", cursor: "pointer" }}
+                  onClick={() => setSessionAttendance(s, "forenoon", st)}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", minWidth: 24 }}>AN:</span>
+              {["Present", "Absent", "On Leave"].map((st) => (
+                <button
+                  key={`an-${st}`}
+                  type="button"
+                  className={`badge ${an === st ? (st === "Present" ? "badge-success" : st === "Absent" ? "badge-danger" : "badge-warn") : "badge-sage"}`}
+                  style={{ border: "none", cursor: "pointer" }}
+                  onClick={() => setSessionAttendance(s, "afternoon", st)}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <div>
+              <span className={`badge ${badgeCls}`}>{summaryLabel}</span>
+            </div>
           </div>
-        ) : (
-          <span className={`badge ${s.dateStatus === "Present" ? "badge-success" : s.dateStatus === "Absent" ? "badge-danger" : "badge-warn"}`}>{s.dateStatus}</span>
-        )
+        );
+      }
     },
     { key: "phone", label: "Phone", render: (s) => <span style={{ whiteSpace: "nowrap" }}>{s.phone}</span> },
     {
@@ -301,7 +356,7 @@ export default function StaffPanel({ showToast }) {
       render: (s) =>
         canEdit ? (
           <div className="action-btns">
-            {!dayInfo.isLeave && (s.dateStatus === "Absent" || s.dateStatus === "On Leave") && (
+            {!dayInfo.isLeave && (s.dateStatus === "Absent" || s.dateStatus === "On Leave" || s.dateStatus === "Half Day") && (
               <button type="button" className="btn-soft" title="Assign Substitute" onClick={() => openSubModal(s)}>
                 Substitute
               </button>

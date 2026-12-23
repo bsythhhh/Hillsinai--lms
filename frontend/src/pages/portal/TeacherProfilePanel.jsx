@@ -123,15 +123,16 @@ export default function TeacherProfilePanel({ showToast }) {
         {(attendance.history || []).length ? (
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>Date</th><th>Marked By</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date</th><th>Forenoon</th><th>Afternoon</th><th>Status</th></tr></thead>
               <tbody>
                 {attendance.history.map((r) => (
                   <tr key={r._id}>
                     <td><strong>{r.date}</strong></td>
-                    <td>Academic Coordinator</td>
+                    <td>{r.forenoon || (r.status === "Present" ? "Present" : r.status === "Half Day" ? "Present" : r.status)}</td>
+                    <td>{r.afternoon || (r.status === "Present" ? "Present" : r.status === "Half Day" ? "On Leave" : r.status)}</td>
                     <td>
-                      <span className={`badge ${r.status === "Present" ? "badge-success" : r.status === "Absent" ? "badge-danger" : "badge-warn"}`}>
-                        {r.status}
+                      <span className={`badge ${r.status === "Present" ? "badge-success" : r.status === "Half Day" ? "badge-info" : r.status === "Absent" ? "badge-danger" : "badge-warn"}`}>
+                        {r.status === "Half Day" ? "Half Day (0.5)" : r.status}
                       </span>
                     </td>
                   </tr>
