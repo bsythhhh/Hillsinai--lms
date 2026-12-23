@@ -353,7 +353,43 @@ export const api = {
       .get(`/certificates/${id}/pdf${download ? "?download=1" : ""}`, { responseType: "blob", timeout: TIMEOUT_UPLOAD })
       .then((r) => r.data),
   verifyCertificatePublic: (certificateId) =>
-    apiClient.get(`/certificates/verify/${encodeURIComponent(certificateId)}`).then((r) => r.data)
+    apiClient.get(`/certificates/verify/${encodeURIComponent(certificateId)}`).then((r) => r.data),
+
+  // Internship & Placement (Coordinator + Student)
+  coordinatorListPlacements: () =>
+    apiClient.get("/placements/coordinator/opportunities").then((r) => r.data),
+  coordinatorCreatePlacement: (payload) =>
+    apiClient.post("/placements/coordinator/opportunities", payload).then((r) => r.data),
+  coordinatorUpdatePlacement: (id, payload) =>
+    apiClient.put(`/placements/coordinator/opportunities/${id}`, payload).then((r) => r.data),
+  coordinatorTogglePlacementPublish: (id, status) =>
+    apiClient.patch(`/placements/coordinator/opportunities/${id}/publish`, { status }).then((r) => r.data),
+  coordinatorDeletePlacement: (id) =>
+    apiClient.delete(`/placements/coordinator/opportunities/${id}`).then((r) => r.data),
+  coordinatorListPlacementApplications: (params = {}) =>
+    apiClient.get("/placements/coordinator/applications", { params }).then((r) => r.data),
+  coordinatorUpdateApplicationStatus: (id, payload) =>
+    apiClient.patch(`/placements/coordinator/applications/${id}/status`, payload).then((r) => r.data),
+  coordinatorSharePlacementCvs: (payload) =>
+    apiClient.post("/placements/coordinator/applications/share", payload).then((r) => r.data),
+  studentListPlacements: () =>
+    apiClient.get("/placements/student/opportunities").then((r) => r.data),
+  studentApplyPlacement: (id, formData) =>
+    apiClient
+      .post(`/placements/student/opportunities/${id}/apply`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: TIMEOUT_UPLOAD
+      })
+      .then((r) => r.data),
+  studentListPlacementApplications: () =>
+    apiClient.get("/placements/student/applications").then((r) => r.data),
+  getPlacementCvBlob: (id, download = false) =>
+    apiClient
+      .get(`/placements/applications/${id}/cv${download ? "?download=1" : ""}`, {
+        responseType: "blob",
+        timeout: TIMEOUT_UPLOAD
+      })
+      .then((r) => r.data)
 };
 
 export default apiClient;

@@ -8,6 +8,7 @@ import {
   BookOpen,
   BookText,
   Bot,
+  Briefcase,
   Calendar,
   CalendarCheck2,
   CalendarDays,
@@ -73,6 +74,8 @@ import StudentCodingPlaygroundPanel from "./StudentCodingPlaygroundPanel";
 import TeacherCodingLabPanel from "./TeacherCodingLabPanel";
 import CoordinatorCertificatesPanel from "./CoordinatorCertificatesPanel";
 import StudentCertificatesPanel from "./StudentCertificatesPanel";
+import CoordinatorPlacementsPanel from "./CoordinatorPlacementsPanel";
+import StudentPlacementsPanel from "./StudentPlacementsPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
@@ -101,6 +104,7 @@ const NAV_ITEMS = [
   { id: "module-test-monitoring", label: "Module Test Monitoring", category: "Operations", icon: ClipboardCheck, roles: ["admin", "coordinator"] },
   { id: "certificate-approval", label: "Certificate Approval", category: "Operations", icon: Award, roles: ["coordinator"] },
   { id: "my-certificates", label: "My Certificates", category: "Academics", icon: Award, roles: ["student", "teacher", "faculty"] },
+  { id: "internship-placement", label: "Internship & Placement", category: "Engagement", icon: Briefcase, roles: ["coordinator", "student"] },
   { id: "fees", label: "Fee Management", category: "Operations", icon: Wallet, roles: ["admin", "finance", "faculty", "student"] },
   { id: "events", label: "Events & Notices", category: "Engagement", icon: Megaphone, roles: ["admin", "coordinator", "media", "teacher", "student", "sro", "finance", "faculty"] },
   { id: "gallery", label: "Campus Gallery", category: "Engagement", icon: Images, roles: ["media", "admin", "coordinator"] },
@@ -836,6 +840,8 @@ export default function PortalLayout() {
               {currentTab === "module-test-monitoring" && <ModuleTestMonitorPanel showToast={showToast} />}
               {currentTab === "certificate-approval" && <CoordinatorCertificatesPanel />}
               {currentTab === "my-certificates" && <StudentCertificatesPanel />}
+              {currentTab === "internship-placement" && user?.role === "coordinator" && <CoordinatorPlacementsPanel showToast={showToast} />}
+              {currentTab === "internship-placement" && user?.role === "student" && <StudentPlacementsPanel showToast={showToast} />}
               {currentTab === "fees" && <FeesPanel showToast={showToast} />}
               {currentTab === "events" && <EventsPanel showToast={showToast} />}
               {currentTab === "gallery" && <GalleryPanel showToast={showToast} />}

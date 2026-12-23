@@ -27,6 +27,7 @@ const flashcardRoutes = require("./routes/flashcardRoutes");
 const moduleTestRoutes = require("./routes/moduleTestRoutes");
 const codingRoutes = require("./routes/codingRoutes");
 const certificateRoutes = require("./routes/certificateRoutes");
+const placementRoutes = require("./routes/placementRoutes");
 
 const app = express();
 
@@ -98,6 +99,7 @@ app.use("/api", flashcardRoutes);
 app.use("/api", moduleTestRoutes);
 app.use("/api", codingRoutes);
 app.use("/api", certificateRoutes);
+app.use("/api", placementRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
