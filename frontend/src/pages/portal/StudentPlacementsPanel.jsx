@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Briefcase, Building2, CheckCircle2, Clock, Download, Eye, FileText, MapPin, Send, Upload } from "lucide-react";
+import { Briefcase, Building2, CalendarClock, CheckCircle2, Clock, Download, Eye, FileText, MapPin, Send, Upload } from "lucide-react";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Modal from "../../components/Modal";
@@ -9,6 +9,7 @@ const STATUS_BADGE = {
   Applied: "badge-sage",
   "Under Review": "badge-warn",
   Shortlisted: "badge-success",
+  "Interview Scheduled": "badge-warn",
   Rejected: "badge-danger",
   Selected: "badge-success"
 };
@@ -130,6 +131,9 @@ export default function StudentPlacementsPanel({ showToast }) {
             <button type="button" className={subTab === "applications" ? "btn-primary" : "btn-soft"} onClick={() => setSubTab("applications")}>
               <FileText size={14} /> <span>My Applications ({applications.length})</span>
             </button>
+            <button type="button" className={subTab === "interviews" ? "btn-primary" : "btn-soft"} onClick={() => setSubTab("interviews")}>
+              <CalendarClock size={14} /> <span>Interviews ({applications.filter((a) => a.interview?.scheduled || a.status === "Interview Scheduled").length})</span>
+            </button>
           </div>
         </div>
       </div>
@@ -215,6 +219,36 @@ export default function StudentPlacementsPanel({ showToast }) {
             })}
           </div>
         )
+      ) : subTab === "interviews" ? (
+        applications.filter((a) => a.interview?.scheduled || a.status === "Interview Scheduled").length === 0 ? (
+          <div className="card-box">
+            <EmptyState iconComponent={CalendarClock} title="No Interviews Scheduled Yet" description="When the Coordinator selects you for an interview, your interview date, timing, and message will appear here." />
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {applications
+              .filter((a) => a.interview?.scheduled || a.status === "Interview Scheduled")
+              .map((app) => (
+                <div key={app._id} className="card-box" style={{ display: "flex", flexDirection: "column", gap: 8, borderLeft: "4px solid #344535" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                    <strong style={{ fontSize: 16, color: "#141e14" }}>{app.opportunityId?.companyName} — {app.opportunityId?.title}</strong>
+                    <span className={`badge ${STATUS_BADGE[app.status] || "badge-warn"}`}>{app.status}</span>
+                  </div>
+                  <div style={{ fontSize: 13.5, color: "#1b261d" }}>
+                    <strong>Interview Date:</strong> {app.interview?.date || "—"} &nbsp;|&nbsp; <strong>Timing:</strong> {app.interview?.time || "—"} &nbsp;|&nbsp; <strong>Mode:</strong> {app.interview?.mode || "Online"}
+                  </div>
+                  {app.interview?.venueOrLink && (
+                    <div style={{ fontSize: 13, color: "#344535" }}><strong>Venue / Link:</strong> {app.interview.venueOrLink}</div>
+                  )}
+                  {app.interview?.message && (
+                    <div style={{ padding: "10px 12px", borderRadius: 10, background: "#f5f7f3", fontSize: 13, color: "#141e14" }}>
+                      <strong>Coordinator Message:</strong> {app.interview.message}
+                    </div>
+                  )}
+                </div>
+              ))}
+          </div>
+        )
       ) : applications.length === 0 ? (
         <div className="card-box">
           <EmptyState iconComponent={FileText} title="No Applications Submitted Yet" description="Browse available opportunities and click Apply Now to submit your CV." />
@@ -230,6 +264,11 @@ export default function StudentPlacementsPanel({ showToast }) {
                 </div>
                 <strong style={{ fontSize: 15.5, color: "#141e14" }}>{app.opportunityId?.companyName} — {app.opportunityId?.title}</strong>
                 <div style={{ fontSize: 12.5, color: "#4a5d4c" }}>CV: {app.cvFileName}</div>
+                {app.interview?.scheduled && (
+                  <div style={{ fontSize: 12.5, color: "#065f46", fontWeight: 600 }}>
+                    Interview: {app.interview.date} at {app.interview.time} ({app.interview.mode}) {app.interview.venueOrLink ? `· ${app.interview.venueOrLink}` : ""}
+                  </div>
+                )}
                 {app.coordinatorRemarks && <div style={{ fontSize: 12.5, color: "#344535" }}><strong>Coordinator Remarks:</strong> {app.coordinatorRemarks}</div>}
               </div>
               <div style={{ display: "flex", gap: 8 }}>

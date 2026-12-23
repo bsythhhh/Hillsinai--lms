@@ -4,7 +4,8 @@ const sharingHistorySchema = new mongoose.Schema(
   {
     companyName: { type: String, required: true, trim: true },
     recipientEmail: { type: String, default: "", trim: true },
-    shareMethod: { type: String, enum: ["Company Email", "PDF Download"], default: "Company Email" },
+    shareMethod: { type: String, enum: ["Company Email", "WhatsApp", "PDF Download"], default: "Company Email" },
+    recipientPhone: { type: String, default: "", trim: true },
     sharedByName: { type: String, default: "Academic Coordinator" },
     note: { type: String, default: "", trim: true },
     sharedAt: { type: Date, default: Date.now }
@@ -33,9 +34,18 @@ const placementApplicationSchema = new mongoose.Schema(
     resubmissionAllowed: { type: Boolean, default: false },
     status: {
       type: String,
-      enum: ["Applied", "Under Review", "Shortlisted", "Rejected", "Selected"],
+      enum: ["Applied", "Under Review", "Shortlisted", "Interview Scheduled", "Rejected", "Selected"],
       default: "Applied",
       index: true
+    },
+    interview: {
+      scheduled: { type: Boolean, default: false },
+      date: { type: String, default: "" },
+      time: { type: String, default: "" },
+      mode: { type: String, default: "Online" },
+      venueOrLink: { type: String, default: "" },
+      message: { type: String, default: "" },
+      scheduledAt: { type: Date, default: null }
     },
     coordinatorRemarks: { type: String, default: "", trim: true },
     submittedAt: { type: Date, default: Date.now },

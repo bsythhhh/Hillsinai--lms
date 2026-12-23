@@ -250,8 +250,8 @@ async function listCoordinatorApplications(req, res, next) {
 
 async function updateApplicationStatus(req, res, next) {
   try {
-    const { status, coordinatorRemarks, resubmissionAllowed } = req.body || {};
-    const validStatuses = ["Applied", "Under Review", "Shortlisted", "Rejected", "Selected"];
+    const { status, coordinatorRemarks, resubmissionAllowed, interview } = req.body || {};
+    const validStatuses = ["Applied", "Under Review", "Shortlisted", "Interview Scheduled", "Rejected", "Selected"];
     if (status && !validStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: "Invalid application status" });
     }
@@ -268,11 +268,31 @@ async function updateApplicationStatus(req, res, next) {
     if (coordinatorRemarks !== undefined) app.coordinatorRemarks = String(coordinatorRemarks).trim();
     if (resubmissionAllowed !== undefined) app.resubmissionAllowed = Boolean(resubmissionAllowed);
 
+    if (interview && typeof interview === "object") {
+      app.interview = {
+        scheduled: Boolean(interview.date || interview.time || interview.message),
+        date: String(interview.date || "").trim(),
+        time: String(interview.time || "").trim(),
+        mode: String(interview.mode || "Online").trim(),
+        venueOrLink: String(interview.venueOrLink || "").trim(),
+        message: String(interview.message || "").trim(),
+        scheduledAt: new Date()
+      };
+      if (app.interview.scheduled && !status) {
+        app.status = "Interview Scheduled";
+      }
+    }
+
     await app.save();
+
+    const interviewSummary =
+      app.interview?.scheduled
+        ? ` Interview: ${app.interview.date}${app.interview.time ? ` at ${app.interview.time}` : ""}${app.interview.message ? ` — ${app.interview.message}` : ""}`
+        : "";
 
     await createNotification({
       title: `Placement Update: ${app.opportunityId?.companyName || "Opportunity"}`,
-      message: `Your application for "${app.opportunityId?.title || "Placement"}" is now "${app.status}".${app.coordinatorRemarks ? ` Note: ${app.coordinatorRemarks}` : ""}`,
+      message: `Your application for "${app.opportunityId?.title || "Placement"}" is now "${app.status}".${interviewSummary}${app.coordinatorRemarks ? ` Note: ${app.coordinatorRemarks}` : ""}`,
       category: "update",
       targetRoles: ["student"],
       targetYear: app.year,
@@ -290,7 +310,7 @@ async function updateApplicationStatus(req, res, next) {
 
 async function shareApplicationsWithCompany(req, res, next) {
   try {
-    const { applicationIds = [], companyName = "", recipientEmail = "", shareMethod = "Company Email", note = "" } = req.body || {};
+    const { applicationIds = [], companyName = "", recipientEmail = "", recipientPhone = "", shareMethod = "Company Email", note = "" } = req.body || {};
     if (!Array.isArray(applicationIds) || applicationIds.length === 0) {
       return res.status(400).json({ success: false, message: "Select at least one student CV to share" });
     }
@@ -313,13 +333,15 @@ async function shareApplicationsWithCompany(req, res, next) {
       }
     }
 
+    const allowedMethod = ["Company Email", "WhatsApp", "PDF Download"].includes(shareMethod) ? shareMethod : "Company Email";
     const now = new Date();
     for (const app of apps) {
       const targetCompany = String(companyName || app.opportunityId?.companyName || "Company").trim();
       app.sharingHistory.push({
         companyName: targetCompany,
         recipientEmail: String(recipientEmail || "").trim(),
-        shareMethod: shareMethod === "PDF Download" ? "PDF Download" : "Company Email",
+        recipientPhone: String(recipientPhone || "").trim(),
+        shareMethod: allowedMethod,
         sharedByName: req.user.name,
         note: String(note || "").trim(),
         sharedAt: now
