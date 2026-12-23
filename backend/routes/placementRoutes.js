@@ -8,6 +8,8 @@ const {
   listCoordinatorApplications,
   updateApplicationStatus,
   shareApplicationsWithCompany,
+  deleteCoordinatorApplication,
+  deleteShareHistoryEntry,
   listStudentOpportunities,
   applyToOpportunity,
   listMyApplications,
@@ -27,6 +29,8 @@ router.delete("/placements/coordinator/opportunities/:id", protect, authorize("c
 router.get("/placements/coordinator/applications", protect, authorize("coordinator"), listCoordinatorApplications);
 router.patch("/placements/coordinator/applications/:id/status", protect, authorize("coordinator"), updateApplicationStatus);
 router.post("/placements/coordinator/applications/share", protect, authorize("coordinator"), shareApplicationsWithCompany);
+router.delete("/placements/coordinator/applications/:id", protect, authorize("coordinator"), deleteCoordinatorApplication);
+router.delete("/placements/coordinator/applications/:id/share/:index", protect, authorize("coordinator"), deleteShareHistoryEntry);
 
 // Student Portal — Internship & Placement
 router.get("/placements/student/opportunities", protect, authorize("student"), listStudentOpportunities);

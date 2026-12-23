@@ -74,6 +74,9 @@ async function createOpportunity(req, res, next) {
       salaryOrStipend = "",
       location = "",
       applicationDeadline,
+      interviewDate = "",
+      interviewTime = "",
+      interviewVenue = "",
       contactInfo = "",
       additionalInstructions = "",
       status = "Draft"
@@ -103,6 +106,9 @@ async function createOpportunity(req, res, next) {
       salaryOrStipend: String(salaryOrStipend || "").trim(),
       location: String(location || "").trim(),
       applicationDeadline: String(applicationDeadline).trim(),
+      interviewDate: String(interviewDate || "").trim(),
+      interviewTime: String(interviewTime || "").trim(),
+      interviewVenue: String(interviewVenue || "").trim(),
       contactInfo: String(contactInfo || "").trim(),
       additionalInstructions: String(additionalInstructions || "").trim(),
       status: finalStatus,
@@ -157,6 +163,9 @@ async function updateOpportunity(req, res, next) {
       "salaryOrStipend",
       "location",
       "applicationDeadline",
+      "interviewDate",
+      "interviewTime",
+      "interviewVenue",
       "contactInfo",
       "additionalInstructions"
     ];
@@ -230,7 +239,7 @@ async function listCoordinatorApplications(req, res, next) {
     }
 
     let list = await PlacementApplication.find(query)
-      .populate("opportunityId", "companyName title jobRole academicYear location salaryOrStipend")
+      .populate("opportunityId", "companyName title jobRole academicYear location salaryOrStipend interviewDate interviewTime interviewVenue")
       .sort({ submittedAt: -1 })
       .lean();
 
@@ -357,6 +366,46 @@ async function shareApplicationsWithCompany(req, res, next) {
       message: `Shared ${apps.length} CV(s) with ${companyName || apps[0].opportunityId?.companyName}`,
       data: apps
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteCoordinatorApplication(req, res, next) {
+  try {
+    const app = await PlacementApplication.findById(req.params.id);
+    if (!app) return res.status(404).json({ success: false, message: "Application not found" });
+
+    const scope = getCoordinatorScope(req.user);
+    if (scope.years && app.year && !scope.years.includes(app.year)) {
+      return res.status(403).json({ success: false, message: "Unauthorized class/year" });
+    }
+    if (app.cvFileUrl) {
+      await deleteStoredMediaByUrl(app.cvFileUrl);
+    }
+    await app.deleteOne();
+    res.json({ success: true, message: "Received CV deleted" });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteShareHistoryEntry(req, res, next) {
+  try {
+    const idx = Number(req.params.index);
+    const app = await PlacementApplication.findById(req.params.id);
+    if (!app) return res.status(404).json({ success: false, message: "Application not found" });
+
+    const scope = getCoordinatorScope(req.user);
+    if (scope.years && app.year && !scope.years.includes(app.year)) {
+      return res.status(403).json({ success: false, message: "Unauthorized class/year" });
+    }
+    if (!Number.isInteger(idx) || idx < 0 || idx >= app.sharingHistory.length) {
+      return res.status(400).json({ success: false, message: "Invalid sharing history entry" });
+    }
+    app.sharingHistory.splice(idx, 1);
+    await app.save();
+    res.json({ success: true, message: "Sharing history entry deleted" });
   } catch (error) {
     next(error);
   }
@@ -545,6 +594,8 @@ module.exports = {
   listCoordinatorApplications,
   updateApplicationStatus,
   shareApplicationsWithCompany,
+  deleteCoordinatorApplication,
+  deleteShareHistoryEntry,
   listStudentOpportunities,
   applyToOpportunity,
   listMyApplications,

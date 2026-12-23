@@ -184,6 +184,11 @@ export default function StudentPlacementsPanel({ showToast }) {
                       {opp.salaryOrStipend && <div><strong>Stipend / Salary:</strong> {opp.salaryOrStipend}</div>}
                       {opp.location && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><MapPin size={13} /> {opp.location}</div>}
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}><Clock size={13} /> Deadline: <strong>{opp.applicationDeadline}</strong></div>
+                      {(opp.interviewDate || opp.interviewTime || opp.interviewVenue) && (
+                        <div>
+                          <strong>Interview:</strong> {opp.interviewDate || "TBA"} {opp.interviewTime ? `· ${opp.interviewTime}` : ""} {opp.interviewVenue ? `· ${opp.interviewVenue}` : ""}
+                        </div>
+                      )}
                       {opp.additionalInstructions && <div style={{ color: "#5b705d" }}><strong>Note:</strong> {opp.additionalInstructions}</div>}
                     </div>
                   </div>

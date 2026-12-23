@@ -54,6 +54,9 @@ const INITIAL_FORM = {
   salaryOrStipend: "",
   location: "",
   applicationDeadline: "",
+  interviewDate: "",
+  interviewTime: "",
+  interviewVenue: "",
   contactInfo: "",
   additionalInstructions: ""
 };
@@ -182,6 +185,9 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
       salaryOrStipend: opp.salaryOrStipend || "",
       location: opp.location || "",
       applicationDeadline: opp.applicationDeadline || "",
+      interviewDate: opp.interviewDate || "",
+      interviewTime: opp.interviewTime || "",
+      interviewVenue: opp.interviewVenue || "",
       contactInfo: opp.contactInfo || "",
       additionalInstructions: opp.additionalInstructions || ""
     });
@@ -245,12 +251,35 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
     setInterviewApp(app);
     setInterviewForm({
       status: app.status === "Selected" ? "Selected" : "Interview Scheduled",
-      date: app.interview?.date || new Date().toISOString().slice(0, 10),
-      time: app.interview?.time || "10:30 AM",
+      date: app.interview?.date || app.opportunityId?.interviewDate || new Date().toISOString().slice(0, 10),
+      time: app.interview?.time || app.opportunityId?.interviewTime || "10:30 AM",
       mode: app.interview?.mode || "Online",
-      venueOrLink: app.interview?.venueOrLink || "",
+      venueOrLink: app.interview?.venueOrLink || app.opportunityId?.interviewVenue || "",
       message: app.interview?.message || "Congratulations! You have been selected for the interview."
     });
+  };
+
+  const handleDeleteApplication = async (app) => {
+    if (!window.confirm(`Delete received CV from ${app.studentName} (${app.studentId})?`)) return;
+    try {
+      await api.coordinatorDeletePlacementApplication(app._id);
+      setSelectedIds((prev) => prev.filter((id) => id !== app._id));
+      showToast(`Deleted CV for ${app.studentName}`);
+      loadAll();
+    } catch (err) {
+      showToast(err?.response?.data?.message || err.message || "Delete failed", "error");
+    }
+  };
+
+  const handleDeleteShareHistory = async (row) => {
+    if (!window.confirm(`Delete sharing record for ${row.studentName} (${row.companyName})?`)) return;
+    try {
+      await api.coordinatorDeleteShareHistoryEntry(row.appId, row.shareIndex);
+      showToast("Sharing history entry deleted");
+      loadAll();
+    } catch (err) {
+      showToast(err?.response?.data?.message || err.message || "Delete failed", "error");
+    }
   };
 
   const handleSaveInterview = async (e) => {
@@ -388,15 +417,17 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
   const sharingLogs = useMemo(() => {
     const rows = [];
     for (const a of applications) {
-      for (const h of a.sharingHistory || []) {
+      (a.sharingHistory || []).forEach((h, idx) => {
         rows.push({
           ...h,
+          appId: a._id,
+          shareIndex: idx,
           studentName: a.studentName,
           studentId: a.studentId,
           cvFileName: a.cvFileName,
           title: a.opportunityId?.title || ""
         });
-      }
+      });
     }
     return rows.sort((a, b) => new Date(b.sharedAt) - new Date(a.sharedAt));
   }, [applications]);
@@ -561,6 +592,22 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
               </div>
             </div>
 
+            <div className="modal-form-row">
+              <div>
+                <label>Interview Date (Optional)</label>
+                <input type="date" value={form.interviewDate} onChange={(e) => setForm((p) => ({ ...p, interviewDate: e.target.value }))} />
+              </div>
+              <div>
+                <label>Interview Timing (Optional)</label>
+                <input value={form.interviewTime} onChange={(e) => setForm((p) => ({ ...p, interviewTime: e.target.value }))} placeholder="e.g. 10:30 AM - 12:30 PM" />
+              </div>
+            </div>
+
+            <div>
+              <label>Interview Venue / Meeting Link (Optional)</label>
+              <input value={form.interviewVenue} onChange={(e) => setForm((p) => ({ ...p, interviewVenue: e.target.value }))} placeholder="e.g. Seminar Hall B or https://meet.google.com/..." />
+            </div>
+
             <div>
               <label>Additional Instructions</label>
               <textarea rows={2} value={form.additionalInstructions} onChange={(e) => setForm((p) => ({ ...p, additionalInstructions: e.target.value }))} placeholder="CV formatting guidelines, interview schedule notes..." />
@@ -603,6 +650,11 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
                     </div>
                     <div style={{ fontSize: 12, color: "#5b705d" }}>
                       Eligible: {o.eligibleDepartment} ({(o.eligibleYears || []).join(", ")}) · Deadline: {o.applicationDeadline} · Applications: <strong>{o.applicationCount || 0}</strong>
+                      {(o.interviewDate || o.interviewTime || o.interviewVenue) && (
+                        <div>
+                          Interview Schedule: <strong>{o.interviewDate || "TBA"}</strong> {o.interviewTime ? `· ${o.interviewTime}` : ""} {o.interviewVenue ? `· ${o.interviewVenue}` : ""}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -736,6 +788,9 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
                                 Remarks
                               </button>
                               <button type="button" style={BTN_REJECT} onClick={() => quickStatusUpdate(app, "Rejected")}>Reject</button>
+                              <button type="button" style={BTN_REJECT} onClick={() => handleDeleteApplication(app)} aria-label="Delete CV">
+                                <Trash2 size={13} /> Delete CV
+                              </button>
                             </div>
                           </div>
                         </td>
@@ -795,7 +850,7 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
-                  <tr><th>Date</th><th>Student</th><th>Company</th><th>Method / Contact</th><th>Shared By</th><th>Note</th></tr>
+                  <tr><th>Date</th><th>Student</th><th>Company</th><th>Method / Contact</th><th>Shared By</th><th>Note</th><th>Action</th></tr>
                 </thead>
                 <tbody>
                   {sharingLogs.map((h, i) => (
@@ -810,6 +865,11 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
                       </td>
                       <td>{h.sharedByName}</td>
                       <td>{h.note || "—"}</td>
+                      <td>
+                        <button type="button" style={BTN_REJECT} onClick={() => handleDeleteShareHistory(h)} aria-label="Delete share record">
+                          <Trash2 size={13} /> Delete
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

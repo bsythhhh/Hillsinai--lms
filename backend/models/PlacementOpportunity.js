@@ -21,6 +21,9 @@ const placementOpportunitySchema = new mongoose.Schema(
     salaryOrStipend: { type: String, default: "", trim: true },
     location: { type: String, default: "", trim: true },
     applicationDeadline: { type: String, required: true },
+    interviewDate: { type: String, default: "", trim: true },
+    interviewTime: { type: String, default: "", trim: true },
+    interviewVenue: { type: String, default: "", trim: true },
     contactInfo: { type: String, default: "", trim: true },
     additionalInstructions: { type: String, default: "", trim: true },
     status: {
