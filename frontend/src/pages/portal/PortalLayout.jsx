@@ -80,7 +80,7 @@ const NAV_ITEMS = [
   { id: "my-subjects", label: "My Subjects", category: "Core", icon: Layers, roles: ["student"] },
   { id: "students", label: "Students", category: "Operations", icon: GraduationCap, roles: ["admin", "coordinator", "sro"] },
   { id: "staff", label: "Staff & Teachers", category: "Operations", icon: Users, roles: ["admin", "coordinator"] },
-  { id: "attendance", label: "Attendance", category: "Academics", icon: ClipboardCheck, roles: ["admin", "teacher", "student"] },
+  { id: "attendance", label: "Attendance", category: "Academics", icon: ClipboardCheck, roles: ["admin", "coordinator", "teacher", "student"] },
   { id: "timetable", label: "Timetable", category: "Academics", icon: CalendarDays, roles: ["admin", "coordinator", "sro", "teacher", "student"] },
   { id: "calendar", label: "Academic Calendar", category: "Academics", icon: CalendarCheck2, roles: ["admin", "coordinator", "teacher", "student", "sro", "finance", "media", "faculty"] },
   { id: "meetings", label: "Meetings", category: "Engagement", icon: Handshake, roles: ["admin", "coordinator", "teacher", "student"] },

@@ -131,7 +131,7 @@ export default function TeacherProfilePanel({ showToast }) {
                     <td>{r.forenoon || (r.status === "Present" ? "Present" : r.status === "Half Day" ? "Present" : r.status)}</td>
                     <td>{r.afternoon || (r.status === "Present" ? "Present" : r.status === "Half Day" ? "On Leave" : r.status)}</td>
                     <td>
-                      <span className={`badge ${r.status === "Present" ? "badge-success" : r.status === "Half Day" ? "badge-info" : r.status === "Absent" ? "badge-danger" : "badge-warn"}`}>
+                      <span className={`badge ${r.status === "Present" ? "badge-success" : r.status === "Absent" ? "badge-danger" : "badge-warn"}`}>
                         {r.status === "Half Day" ? "Half Day (0.5)" : r.status}
                       </span>
                     </td>

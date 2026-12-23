@@ -290,7 +290,7 @@ export default function StaffPanel({ showToast }) {
           s.dateStatus === "Present"
             ? "badge-success"
             : s.dateStatus === "Half Day"
-            ? "badge-info"
+            ? "badge-warn"
             : s.dateStatus === "Absent"
             ? "badge-danger"
             : "badge-warn";
@@ -313,37 +313,37 @@ export default function StaffPanel({ showToast }) {
           );
         }
         return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", minWidth: 24 }}>FN:</span>
-              {["Present", "Absent", "On Leave"].map((st) => (
+          <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 185 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", width: 24, flexShrink: 0 }}>FN</span>
+              {["Present", "Absent"].map((st) => (
                 <button
                   key={`fn-${st}`}
                   type="button"
-                  className={`badge ${fn === st ? (st === "Present" ? "badge-success" : st === "Absent" ? "badge-danger" : "badge-warn") : "badge-sage"}`}
-                  style={{ border: "none", cursor: "pointer" }}
+                  className={`badge ${fn === st ? (st === "Present" ? "badge-success" : "badge-danger") : "badge-sage"}`}
+                  style={{ border: "none", cursor: "pointer", whiteSpace: "nowrap", padding: "4px 10px" }}
                   onClick={() => setSessionAttendance(s, "forenoon", st)}
                 >
                   {st}
                 </button>
               ))}
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", minWidth: 24 }}>AN:</span>
-              {["Present", "Absent", "On Leave"].map((st) => (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#4a5d4c", width: 24, flexShrink: 0 }}>AN</span>
+              {["Present", "Absent"].map((st) => (
                 <button
                   key={`an-${st}`}
                   type="button"
-                  className={`badge ${an === st ? (st === "Present" ? "badge-success" : st === "Absent" ? "badge-danger" : "badge-warn") : "badge-sage"}`}
-                  style={{ border: "none", cursor: "pointer" }}
+                  className={`badge ${an === st ? (st === "Present" ? "badge-success" : "badge-danger") : "badge-sage"}`}
+                  style={{ border: "none", cursor: "pointer", whiteSpace: "nowrap", padding: "4px 10px" }}
                   onClick={() => setSessionAttendance(s, "afternoon", st)}
                 >
                   {st}
                 </button>
               ))}
             </div>
-            <div>
-              <span className={`badge ${badgeCls}`}>{summaryLabel}</span>
+            <div style={{ paddingLeft: 30 }}>
+              <span className={`badge ${badgeCls}`} style={{ whiteSpace: "nowrap" }}>{summaryLabel}</span>
             </div>
           </div>
         );
