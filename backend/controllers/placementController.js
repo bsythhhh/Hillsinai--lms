@@ -1,3 +1,4 @@
+const jwt = require("jsonwebtoken");
 const PlacementOpportunity = require("../models/PlacementOpportunity");
 const PlacementApplication = require("../models/PlacementApplication");
 const Student = require("../models/Student");
@@ -344,6 +345,11 @@ async function shareApplicationsWithCompany(req, res, next) {
 
     const allowedMethod = ["Company Email", "WhatsApp", "PDF Download"].includes(shareMethod) ? shareMethod : "Company Email";
     const now = new Date();
+    const proto = req.headers["x-forwarded-proto"] || req.protocol || "https";
+    const host = req.get("host");
+    const backendBase = `${proto}://${host}`;
+    const shareLinks = [];
+
     for (const app of apps) {
       const targetCompany = String(companyName || app.opportunityId?.companyName || "Company").trim();
       app.sharingHistory.push({
@@ -359,11 +365,25 @@ async function shareApplicationsWithCompany(req, res, next) {
         app.status = "Under Review";
       }
       await app.save();
+
+      const shareToken = jwt.sign(
+        { purpose: "placement-cv-share", appId: String(app._id) },
+        process.env.JWT_SECRET,
+        { expiresIn: "7d" }
+      );
+      shareLinks.push({
+        appId: app._id,
+        studentName: app.studentName,
+        studentId: app.studentId,
+        cvFileName: app.cvFileName,
+        url: `${backendBase}/api/placements/shared-cv/${shareToken}`
+      });
     }
 
     res.json({
       success: true,
       message: `Shared ${apps.length} CV(s) with ${companyName || apps[0].opportunityId?.companyName}`,
+      shareLinks,
       data: apps
     });
   } catch (error) {
@@ -585,6 +605,40 @@ async function streamApplicationCv(req, res, next) {
   }
 }
 
+async function streamSharedCvByToken(req, res, next) {
+  try {
+    let payload;
+    try {
+      payload = jwt.verify(String(req.params.token || ""), process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ success: false, message: "Invalid or expired CV share link" });
+    }
+    if (payload?.purpose !== "placement-cv-share" || !payload?.appId) {
+      return res.status(403).json({ success: false, message: "Invalid share token" });
+    }
+
+    const app = await PlacementApplication.findById(payload.appId);
+    if (!app || !app.consentToShare) {
+      return res.status(404).json({ success: false, message: "Shared CV is no longer available" });
+    }
+
+    const download = req.query.download === "1";
+    const disposition = download ? "attachment" : "inline";
+    const gridMatch = String(app.cvFileUrl || "").match(/\/api\/media\/([a-f0-9]{24})/i);
+    if (gridMatch) {
+      res.setHeader("Content-Disposition", `${disposition}; filename="${app.cvFileName || "CV.pdf"}"`);
+      req.params.id = gridMatch[1];
+      return streamGridFsMedia(req, res, next);
+    }
+    if (String(app.cvFileUrl || "").startsWith("http")) {
+      return res.redirect(app.cvFileUrl);
+    }
+    return res.status(404).json({ success: false, message: "CV PDF file not found" });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   listCoordinatorOpportunities,
   createOpportunity,
@@ -599,5 +653,6 @@ module.exports = {
   listStudentOpportunities,
   applyToOpportunity,
   listMyApplications,
-  streamApplicationCv
+  streamApplicationCv,
+  streamSharedCvByToken
 };

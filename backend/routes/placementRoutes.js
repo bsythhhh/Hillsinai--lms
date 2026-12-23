@@ -13,7 +13,8 @@ const {
   listStudentOpportunities,
   applyToOpportunity,
   listMyApplications,
-  streamApplicationCv
+  streamApplicationCv,
+  streamSharedCvByToken
 } = require("../controllers/placementController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { uploadPdfMemory } = require("../middleware/uploadMiddleware");
@@ -39,5 +40,7 @@ router.get("/placements/student/applications", protect, authorize("student"), li
 
 // Protected CV PDF Viewing & Downloading (never public)
 router.get("/placements/applications/:id/cv", protect, streamApplicationCv);
+// Signed, 7-day expiring share link for WhatsApp / Email company sharing
+router.get("/placements/shared-cv/:token", streamSharedCvByToken);
 
 module.exports = router;

@@ -22,6 +22,7 @@ import { api } from "../../services/api";
 import KpiCard from "../../components/KpiCard";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
+import { formatIndianPhoneInput, getIndianPhoneError } from "../../utils/phone";
 
 const STATUS_BADGE = {
   Draft: "badge-sage",
@@ -94,7 +95,7 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
   const [shareForm, setShareForm] = useState({
     companyName: "",
     recipientEmail: "",
-    recipientPhone: "",
+    recipientPhone: "+91 ",
     shareMethod: "Company Email",
     note: ""
   });
@@ -334,21 +335,32 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
     setShareForm({
       companyName: defaultCompany,
       recipientEmail: "",
-      recipientPhone: "",
+      recipientPhone: "+91 ",
       shareMethod: "Company Email",
       note: ""
     });
     setShareModal(true);
   };
 
-  const buildShareText = () => {
-    const names = shareApps.map((a) => `${a.studentName} (${a.studentId}, ${a.year}, CV: ${a.cvFileName})`).join("\n- ");
-    return `Hello ${shareForm.companyName} Team,\n\nPlease find the shortlisted candidate(s) from Hillsinai Smart Campus:\n- ${names}\n${shareForm.note ? `\nNote: ${shareForm.note}\n` : ""}\nRegards,\nHillsinai Placement Cell`;
+  const buildShareText = (shareLinks = []) => {
+    const linkMap = Object.fromEntries((shareLinks || []).map((l) => [String(l.appId), l.url]));
+    const lines = shareApps
+      .map((a) => {
+        const cvLink = linkMap[String(a._id)];
+        return `- ${a.studentName} (${a.studentId}, ${a.year})${cvLink ? `\n  CV PDF: ${cvLink}` : ` (CV: ${a.cvFileName})`}`;
+      })
+      .join("\n");
+    return `Hello ${shareForm.companyName} Team,\n\nPlease find the candidate CV(s) from Hillsinai Smart Campus:\n${lines}\n${shareForm.note ? `\nNote: ${shareForm.note}\n` : ""}\nRegards,\nHillsinai Placement Cell`;
   };
 
   const handleShareSubmit = async (e, launchMode = null) => {
     if (e) e.preventDefault();
     if (!shareForm.companyName.trim()) return showToast("Company name is required", "error");
+    const phoneDigits = String(shareForm.recipientPhone || "").replace(/\D/g, "").replace(/^91/, "");
+    if (phoneDigits.length > 0 || launchMode === "whatsapp") {
+      const phoneErr = getIndianPhoneError(shareForm.recipientPhone, launchMode === "whatsapp");
+      if (phoneErr) return showToast(phoneErr, "error");
+    }
     const methodToSave =
       launchMode === "whatsapp" ? "WhatsApp" : launchMode === "email" ? "Company Email" : shareForm.shareMethod;
 
@@ -357,16 +369,14 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
       const res = await api.coordinatorSharePlacementCvs({
         applicationIds: selectedIds,
         ...shareForm,
+        recipientPhone: phoneDigits.length === 10 ? `+91 ${phoneDigits}` : "",
         shareMethod: methodToSave
       });
       showToast(res.message || "CV(s) shared with company");
 
-      const text = buildShareText();
+      const text = buildShareText(res.shareLinks || []);
       if (launchMode === "whatsapp") {
-        const cleanPhone = String(shareForm.recipientPhone || "").replace(/[^0-9]/g, "");
-        const waUrl = cleanPhone
-          ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
-          : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        const waUrl = `https://wa.me/91${phoneDigits}?text=${encodeURIComponent(text)}`;
         window.open(waUrl, "_blank", "noopener,noreferrer");
       } else if (launchMode === "email") {
         const subject = `Candidate CV(s) — ${shareForm.companyName} (${shareApps[0]?.opportunityId?.title || "Placement"})`;
@@ -973,8 +983,14 @@ export default function CoordinatorPlacementsPanel({ showToast }) {
               <input type="email" value={shareForm.recipientEmail} onChange={(e) => setShareForm((p) => ({ ...p, recipientEmail: e.target.value }))} placeholder="hr@company.com" />
             </div>
             <div>
-              <label>Company WhatsApp Number</label>
-              <input type="tel" value={shareForm.recipientPhone} onChange={(e) => setShareForm((p) => ({ ...p, recipientPhone: e.target.value }))} placeholder="+91 9876543210" />
+              <label>Company WhatsApp Number (+91 &amp; 10 digits)</label>
+              <input
+                type="tel"
+                maxLength={14}
+                value={shareForm.recipientPhone}
+                onChange={(e) => setShareForm((p) => ({ ...p, recipientPhone: formatIndianPhoneInput(e.target.value) }))}
+                placeholder="+91 9876543210"
+              />
             </div>
           </div>
           <div>

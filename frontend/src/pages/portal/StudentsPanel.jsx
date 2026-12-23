@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import DataTable from "../../components/DataTable";
 import Modal from "../../components/Modal";
 import { exportTableToPdf } from "../../utils/exportPdf";
+import { formatIndianPhoneInput, getIndianPhoneError } from "../../utils/phone";
 
 export default function StudentsPanel({ showToast }) {
   const { user } = useAuth();
@@ -16,7 +17,7 @@ export default function StudentsPanel({ showToast }) {
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ studentId: "", name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "", email: "" });
+  const [form, setForm] = useState({ studentId: "", name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
 
   const load = async () => {
     setLoading(true);
@@ -37,18 +38,23 @@ export default function StudentsPanel({ showToast }) {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ studentId: `HS-2026-${101 + students.length}`, name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "", email: "" });
+    setForm({ studentId: `HS-2026-${101 + students.length}`, name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
     setModalOpen(true);
   };
 
   const openEdit = (st) => {
     setEditing(st);
-    setForm({ studentId: st.studentId, name: st.name, dept: st.dept, year: st.year, gender: st.gender, phone: st.phone || "", email: st.email });
+    setForm({ studentId: st.studentId, name: st.name, dept: st.dept, year: st.year, gender: st.gender, phone: formatIndianPhoneInput(st.phone || ""), email: st.email });
     setModalOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const phoneErr = getIndianPhoneError(form.phone, true);
+    if (phoneErr) {
+      showToast(phoneErr, "error");
+      return;
+    }
     try {
       if (editing) {
         await api.updateStudent(editing._id, form);
@@ -161,7 +167,17 @@ export default function StudentsPanel({ showToast }) {
             </div>
           </div>
           <div className="modal-form-row">
-            <div><label>Phone</label><input value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} required /></div>
+            <div>
+              <label>Phone (+91 &amp; 10 digits)</label>
+              <input
+                type="tel"
+                maxLength={14}
+                value={form.phone}
+                onChange={(e) => setForm((p) => ({ ...p, phone: formatIndianPhoneInput(e.target.value) }))}
+                placeholder="+91 9876543210"
+                required
+              />
+            </div>
             <div><label>Email</label><input type="email" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} required /></div>
           </div>
           <button type="submit" className="btn-primary btn-full">{editing ? "Save Changes" : "Add Student"}</button>

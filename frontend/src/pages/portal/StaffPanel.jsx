@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import DataTable from "../../components/DataTable";
 import Modal from "../../components/Modal";
 import { exportTableToPdf } from "../../utils/exportPdf";
+import { formatIndianPhoneInput, getIndianPhoneError } from "../../utils/phone";
 import { TIMETABLE_BY_YEAR, getSlotsForDate } from "../../utils/timetable";
 import { canTeacherAccessSubject } from "../../utils/teacherScope";
 import { getCalendarDayInfo } from "../../utils/academicCalendar";
@@ -109,6 +110,11 @@ export default function StaffPanel({ showToast }) {
       showToast("Select at least one subject and year", "error");
       return;
     }
+    const phoneErr = getIndianPhoneError(form.phone, true);
+    if (phoneErr) {
+      showToast(phoneErr, "error");
+      return;
+    }
     try {
       if (editing) {
         const payload = { ...form };
@@ -135,7 +141,7 @@ export default function StaffPanel({ showToast }) {
       email: "",
       password: "hill.teach",
       designation: "Subject Faculty",
-      phone: "",
+      phone: "+91 ",
       subjects: ["Discrete Mathematics"],
       years: ["1st Year"]
     });
@@ -150,7 +156,7 @@ export default function StaffPanel({ showToast }) {
       email: s.email || "",
       password: "",
       designation: s.designation || "Subject Faculty",
-      phone: s.phone || "",
+      phone: formatIndianPhoneInput(s.phone || ""),
       subjects: Array.isArray(s.subjects) ? s.subjects : [],
       years: Array.isArray(s.years) && s.years.length ? s.years : ["1st Year"]
     });
@@ -553,7 +559,17 @@ export default function StaffPanel({ showToast }) {
           </div>
           <div className="modal-form-row">
             <div><label>Designation</label><input value={form.designation} onChange={(e) => setForm((p) => ({ ...p, designation: e.target.value }))} required /></div>
-            <div><label>Phone</label><input value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} required /></div>
+            <div>
+              <label>Phone (+91 &amp; 10 digits)</label>
+              <input
+                type="tel"
+                maxLength={14}
+                value={form.phone}
+                onChange={(e) => setForm((p) => ({ ...p, phone: formatIndianPhoneInput(e.target.value) }))}
+                placeholder="+91 9876543210"
+                required
+              />
+            </div>
           </div>
           <button type="submit" className="btn-primary btn-full">{editing ? "Save Changes" : "Register Teacher"}</button>
         </form>
