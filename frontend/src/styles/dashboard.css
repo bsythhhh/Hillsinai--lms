@@ -2538,6 +2538,7 @@ body {
 /* ==================== SIX-PORTAL SAAS REDESIGN & RESPONSIVE SYSTEM ==================== */
 .dash-app {
     transition: grid-template-columns 0.28s var(--ease-spring);
+    overflow-x: clip;
 }
 
 .dash-app.is-collapsed {
@@ -2548,6 +2549,15 @@ body {
     background: linear-gradient(180deg, #162018 0%, #1d2a1f 100%);
     border-right: 1px solid rgba(223, 233, 219, 0.1);
     transition: width 0.28s var(--ease-spring), transform 0.32s var(--ease-spring);
+}
+
+@media (min-width: 901px) {
+    .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        align-self: start;
+    }
 }
 
 .sidebar-brand {
