@@ -393,7 +393,41 @@ export const api = {
         responseType: "blob",
         timeout: TIMEOUT_UPLOAD
       })
-      .then((r) => r.data)
+      .then((r) => r.data),
+
+  // Student ID Card Management (SRO + Student + Public Verify)
+  sroGetIdCardDashboard: (params = {}) =>
+    apiClient.get("/id-cards/sro/dashboard", { params }).then((r) => r.data),
+  sroUploadStudentPhoto: (studentId, formData) =>
+    apiClient
+      .post(`/id-cards/sro/photo/${encodeURIComponent(studentId)}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: TIMEOUT_UPLOAD
+      })
+      .then((r) => r.data),
+  sroSaveIdCard: (payload) =>
+    apiClient.post("/id-cards/sro/save", payload).then((r) => r.data),
+  sroPublishIdCard: (studentId) =>
+    apiClient.post(`/id-cards/sro/${encodeURIComponent(studentId)}/publish`).then((r) => r.data),
+  sroUnpublishIdCard: (studentId) =>
+    apiClient.post(`/id-cards/sro/${encodeURIComponent(studentId)}/unpublish`).then((r) => r.data),
+  sroRevokeIdCard: (studentId, reason = "") =>
+    apiClient.post(`/id-cards/sro/${encodeURIComponent(studentId)}/revoke`, { reason }).then((r) => r.data),
+  sroReactivateIdCard: (studentId) =>
+    apiClient.post(`/id-cards/sro/${encodeURIComponent(studentId)}/reactivate`).then((r) => r.data),
+  sroBulkPublishIdCards: (studentIds, templateSettings = {}) =>
+    apiClient.post("/id-cards/sro/bulk-publish", { studentIds, templateSettings }).then((r) => r.data),
+  studentGetMyIdCard: () =>
+    apiClient.get("/id-cards/student/mine").then((r) => r.data),
+  getIdCardPdfBlob: (studentId, download = false) =>
+    apiClient
+      .get(`/id-cards/${encodeURIComponent(studentId)}/pdf${download ? "?download=1" : ""}`, {
+        responseType: "blob",
+        timeout: TIMEOUT_UPLOAD
+      })
+      .then((r) => r.data),
+  verifyIdCardPublic: (cardCode) =>
+    apiClient.get(`/id-cards/verify/${encodeURIComponent(cardCode)}`).then((r) => r.data)
 };
 
 export default apiClient;

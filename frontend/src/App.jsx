@@ -14,6 +14,7 @@ import PortalLayout from "./pages/portal/PortalLayout";
 import CertificatePortalLogin from "./pages/portal/CertificatePortalLogin";
 import CertificatePortalDashboard from "./pages/portal/CertificatePortalDashboard";
 import VerifyCertificatePage from "./pages/VerifyCertificatePage";
+import VerifyIdCardPage from "./pages/VerifyIdCardPage";
 
 class AppErrorBoundary extends Component {
   constructor(props) {
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/gallery" element={<GalleryPage />} />
             <Route path="/updates" element={<UpdatesPage />} />
             <Route path="/verify-certificate/:certificateId" element={<VerifyCertificatePage />} />
+          <Route path="/verify-id-card/:cardCode" element={<VerifyIdCardPage />} />
             <Route path="/certificate-portal/login" element={<CertificatePortalLogin />} />
             <Route path="/certificate-portal" element={<CertificatePortalDashboard />} />
             <Route path="/portal/login" element={<LoginPage />} />

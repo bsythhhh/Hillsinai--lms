@@ -8,7 +8,9 @@ const studentSchema = new mongoose.Schema(
         year: { type: String, enum: ["1st Year", "2nd Year", "3rd Year"], required: true },
         gender: { type: String, enum: ["Male", "Female"], required: true },
         phone: { type: String, required: true, trim: true },
-        email: { type: String, required: true, lowercase: true, trim: true }
+        email: { type: String, required: true, lowercase: true, trim: true },
+        photoUrl: { type: String, default: "", trim: true },
+        bloodGroup: { type: String, default: "", trim: true }
     },
     { timestamps: true }
 );

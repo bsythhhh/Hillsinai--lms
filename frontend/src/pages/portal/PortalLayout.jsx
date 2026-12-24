@@ -14,6 +14,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   Code2,
+  CreditCard,
   FilePenLine,
   Globe,
   GraduationCap,
@@ -76,12 +77,16 @@ import CoordinatorCertificatesPanel from "./CoordinatorCertificatesPanel";
 import StudentCertificatesPanel from "./StudentCertificatesPanel";
 import CoordinatorPlacementsPanel from "./CoordinatorPlacementsPanel";
 import StudentPlacementsPanel from "./StudentPlacementsPanel";
+import SroIdCardPanel from "./SroIdCardPanel";
+import StudentIdCardPanel from "./StudentIdCardPanel";
 import "../../styles/dashboard.css";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", category: "Core", icon: LayoutDashboard, roles: ["admin", "teacher", "faculty", "student"] },
   { id: "my-subjects", label: "My Subjects", category: "Core", icon: Layers, roles: ["student"] },
   { id: "students", label: "Students", category: "Operations", icon: GraduationCap, roles: ["admin", "coordinator", "sro"] },
+  { id: "id-card-management", label: "Student ID Card Management", category: "Operations", icon: CreditCard, roles: ["sro"] },
+  { id: "my-id-card", label: "My ID Card", category: "Core", icon: CreditCard, roles: ["student"] },
   { id: "staff", label: "Staff & Teachers", category: "Operations", icon: Users, roles: ["admin", "coordinator"] },
   { id: "attendance", label: "Attendance", category: "Academics", icon: ClipboardCheck, roles: ["admin", "coordinator", "teacher", "student"] },
   { id: "timetable", label: "Timetable", category: "Academics", icon: CalendarDays, roles: ["admin", "coordinator", "sro", "teacher", "student"] },
@@ -818,6 +823,8 @@ export default function PortalLayout() {
               {currentTab === "overview" && <OverviewPanel onNavigateTab={setActiveTab} showToast={showToast} />}
               {currentTab === "my-subjects" && <StudentSubjectsPanel showToast={showToast} />}
               {currentTab === "students" && <StudentsPanel showToast={showToast} />}
+              {currentTab === "id-card-management" && <SroIdCardPanel showToast={showToast} />}
+              {currentTab === "my-id-card" && <StudentIdCardPanel showToast={showToast} />}
               {currentTab === "staff" && <StaffPanel showToast={showToast} />}
               {currentTab === "attendance" && <AttendancePanel showToast={showToast} />}
               {currentTab === "timetable" && <TimetablePanel />}
