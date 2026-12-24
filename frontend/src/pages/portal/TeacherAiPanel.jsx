@@ -4,6 +4,8 @@ import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { getTeacherSubjects, getTeacherYears } from "../../utils/teacherScope";
 import Modal from "../../components/Modal";
+import AiFormattedMessage from "../../components/AiFormattedMessage";
+import { AI_VOICE_LANGUAGES, AiVoiceMicButton, AiVoicePlaybackControls, stopAllSpeech } from "../../components/AiVoiceControls";
 
 const TEACHING_MODES = [
   { id: "lesson-plan", label: "Lesson Plan" },
@@ -33,6 +35,8 @@ export default function TeacherAiPanel({ showToast }) {
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [historyOpenMobile, setHistoryOpenMobile] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("en-IN");
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
 
   // Editable draft review modal (never auto-publishes without manual teacher approval)
   const [editModal, setEditModal] = useState({ open: false, text: "" });
@@ -72,6 +76,8 @@ export default function TeacherAiPanel({ showToast }) {
   }, [activeChat?.messages?.length, sending]);
 
   const handleNewChat = async () => {
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     try {
       const res = await api.createTeacherAiChat({ title: "New Teaching Chat", subject, year, mode });
@@ -84,6 +90,8 @@ export default function TeacherAiPanel({ showToast }) {
   };
 
   const handleSelectChat = async (id) => {
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     setHistoryOpenMobile(false);
     try {
@@ -110,6 +118,8 @@ export default function TeacherAiPanel({ showToast }) {
     e.preventDefault();
     const text = input.trim();
     if (!text || sending) return;
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     setSending(true);
     setInput("");
@@ -211,6 +221,11 @@ export default function TeacherAiPanel({ showToast }) {
             </div>
           </div>
           <div className="ai-teacher-controls">
+            <select value={voiceLang} onChange={(e) => setVoiceLang(e.target.value)} aria-label="Voice language">
+              {AI_VOICE_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>
+              ))}
+            </select>
             <select value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Teaching task mode">
               {TEACHING_MODES.map((m) => (
                 <option key={m.id} value={m.id}>{m.label}</option>
@@ -243,9 +258,20 @@ export default function TeacherAiPanel({ showToast }) {
                   {m.role === "user" ? <User size={16} /> : <Bot size={16} />}
                 </div>
                 <div className="ai-msg-bubble">
-                  <div className="ai-msg-text">{m.content}</div>
+                  {m.role === "assistant" ? (
+                    <AiFormattedMessage content={m.content} />
+                  ) : (
+                    <div className="ai-msg-text">{m.content}</div>
+                  )}
                   {m.role === "assistant" && (
                     <div className="ai-msg-actions">
+                      <AiVoicePlaybackControls
+                        text={m.content}
+                        language={voiceLang}
+                        activeId={speakingMsgId}
+                        myId={`tch-${idx}`}
+                        onActiveChange={setSpeakingMsgId}
+                      />
                       <button
                         type="button"
                         className="btn-soft"
@@ -312,6 +338,12 @@ export default function TeacherAiPanel({ showToast }) {
             }}
             placeholder="Enter a topic, learning objective, or request practice MCQs..."
             disabled={sending}
+          />
+          <AiVoiceMicButton
+            language={voiceLang}
+            disabled={sending}
+            onTranscript={(t) => setInput(t)}
+            onError={(msg) => setErrorMsg(msg)}
           />
           <button type="submit" className="btn-primary ai-send-btn" disabled={sending || !input.trim()} aria-label="Send message">
             {sending ? <Loader2 size={17} className="ai-spin" /> : <Send size={17} />}

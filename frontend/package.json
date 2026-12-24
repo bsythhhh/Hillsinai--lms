@@ -15,14 +15,21 @@
     "@codemirror/lang-python": "^6.2.1",
     "@uiw/react-codemirror": "^4.25.15",
     "axios": "^1.7.9",
+    "highlight.js": "^11.13.0",
     "jspdf": "^2.5.2",
     "jspdf-autotable": "^3.8.4",
+    "katex": "^0.19.1",
     "lucide-react": "^1.94.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^6.28.0",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

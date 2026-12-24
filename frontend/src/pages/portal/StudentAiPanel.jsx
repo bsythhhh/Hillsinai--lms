@@ -3,6 +3,8 @@ import { BookOpen, Bot, Loader2, MessageSquarePlus, Send, ShieldCheck, Sparkles,
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { SUBJECT_CATALOG } from "../../utils/subjectsCatalog";
+import AiFormattedMessage from "../../components/AiFormattedMessage";
+import { AI_VOICE_LANGUAGES, AiVoiceMicButton, AiVoicePlaybackControls, stopAllSpeech } from "../../components/AiVoiceControls";
 
 const QUICK_PROMPTS = [
   { label: "Explain a concept", text: "Explain the difference between a stack and a queue with a simple example." },
@@ -25,6 +27,8 @@ export default function StudentAiPanel({ showToast }) {
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [historyOpenMobile, setHistoryOpenMobile] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("en-IN");
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const endRef = useRef(null);
 
   const loadChats = async (selectId = null) => {
@@ -59,6 +63,8 @@ export default function StudentAiPanel({ showToast }) {
   }, [activeChat?.messages?.length, sending]);
 
   const handleNewChat = async () => {
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     try {
       const res = await api.createStudentAiChat({ title: "New Chat", subject, year: studentYear });
@@ -71,6 +77,8 @@ export default function StudentAiPanel({ showToast }) {
   };
 
   const handleSelectChat = async (id) => {
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     setHistoryOpenMobile(false);
     try {
@@ -96,6 +104,8 @@ export default function StudentAiPanel({ showToast }) {
   const handleSend = async (customText = null) => {
     const text = String(customText ?? input).trim();
     if (!text || sending) return;
+    stopAllSpeech();
+    setSpeakingMsgId(null);
     setErrorMsg("");
     setSending(true);
     if (customText === null) setInput("");
@@ -169,12 +179,19 @@ export default function StudentAiPanel({ showToast }) {
               <p>{studentYear} · Academic explanations, notes, summaries &amp; study plans</p>
             </div>
           </div>
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} className="ai-subject-select" aria-label="Filter subject">
-            <option value="">All {studentYear} Subjects</option>
-            {subjects.map((s) => (
-              <option key={s.name || s} value={s.name || s}>{s.name || s}</option>
-            ))}
-          </select>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <select value={voiceLang} onChange={(e) => setVoiceLang(e.target.value)} className="ai-subject-select" aria-label="Voice language">
+              {AI_VOICE_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>
+              ))}
+            </select>
+            <select value={subject} onChange={(e) => setSubject(e.target.value)} className="ai-subject-select" aria-label="Filter subject">
+              <option value="">All {studentYear} Subjects</option>
+              {subjects.map((s) => (
+                <option key={s.name || s} value={s.name || s}>{s.name || s}</option>
+              ))}
+            </select>
+          </div>
         </header>
 
         <div className="ai-messages-area">
@@ -198,7 +215,22 @@ export default function StudentAiPanel({ showToast }) {
                   {m.role === "user" ? <User size={16} /> : <Bot size={16} />}
                 </div>
                 <div className={`ai-msg-bubble ${m.blockedReason ? "is-guarded" : ""}`}>
-                  <div className="ai-msg-text">{m.content}</div>
+                  {m.role === "assistant" ? (
+                    <>
+                      <AiFormattedMessage content={m.content} />
+                      <div className="ai-msg-actions">
+                        <AiVoicePlaybackControls
+                          text={m.content}
+                          language={voiceLang}
+                          activeId={speakingMsgId}
+                          myId={`stu-${idx}`}
+                          onActiveChange={setSpeakingMsgId}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div className="ai-msg-text">{m.content}</div>
+                  )}
                 </div>
               </div>
             ))
@@ -236,6 +268,12 @@ export default function StudentAiPanel({ showToast }) {
             }}
             placeholder="Ask a study question, request revision notes, or summarize a topic..."
             disabled={sending}
+          />
+          <AiVoiceMicButton
+            language={voiceLang}
+            disabled={sending}
+            onTranscript={(t) => setInput(t)}
+            onError={(msg) => setErrorMsg(msg)}
           />
           <button type="submit" className="btn-primary ai-send-btn" disabled={sending || !input.trim()} aria-label="Send message">
             {sending ? <Loader2 size={17} className="ai-spin" /> : <Send size={17} />}
