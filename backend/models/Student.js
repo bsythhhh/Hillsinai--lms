@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const studentSchema = new mongoose.Schema(
     {
         studentId: { type: String, required: true, unique: true, trim: true },
+        universityId: { type: String, default: "", trim: true },
         name: { type: String, required: true, trim: true },
         dept: { type: String, default: "Work Integrated BCA" },
         year: { type: String, enum: ["1st Year", "2nd Year", "3rd Year"], required: true },

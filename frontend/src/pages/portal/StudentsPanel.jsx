@@ -17,7 +17,7 @@ export default function StudentsPanel({ showToast }) {
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ studentId: "", name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
+  const [form, setForm] = useState({ studentId: "", universityId: "", name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
 
   const load = async () => {
     setLoading(true);
@@ -38,13 +38,13 @@ export default function StudentsPanel({ showToast }) {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ studentId: `HS-2026-${101 + students.length}`, name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
+    setForm({ studentId: `HS-2026-${101 + students.length}`, universityId: "", name: "", dept: "Work Integrated BCA", year: "1st Year", gender: "Female", phone: "+91 ", email: "" });
     setModalOpen(true);
   };
 
   const openEdit = (st) => {
     setEditing(st);
-    setForm({ studentId: st.studentId, name: st.name, dept: st.dept, year: st.year, gender: st.gender, phone: formatIndianPhoneInput(st.phone || ""), email: st.email });
+    setForm({ studentId: st.studentId, universityId: st.universityId || "", name: st.name, dept: st.dept, year: st.year, gender: st.gender, phone: formatIndianPhoneInput(st.phone || ""), email: st.email });
     setModalOpen(true);
   };
 
@@ -82,6 +82,7 @@ export default function StudentsPanel({ showToast }) {
 
   const columns = [
     { key: "studentId", label: "Student ID", render: (s) => <strong style={{ whiteSpace: "nowrap" }}>{s.studentId}</strong> },
+    { key: "universityId", label: "University ID", render: (s) => <span style={{ whiteSpace: "nowrap" }}>{s.universityId || "—"}</span> },
     { key: "name", label: "Name" },
     { key: "year", label: "Year", render: (s) => <span className="badge badge-sage" style={{ whiteSpace: "nowrap" }}>{s.year}</span> },
     { key: "gender", label: "Gender" },
@@ -124,8 +125,8 @@ export default function StudentsPanel({ showToast }) {
               onClick={() =>
                 exportTableToPdf(
                   "All Student Details",
-                  ["ID", "Name", "Dept", "Year", "Gender", "Phone", "Email"],
-                  students.map((s) => [s.studentId, s.name, s.dept, s.year, s.gender, s.phone, s.email]),
+                  ["ID", "University ID", "Name", "Dept", "Year", "Gender", "Phone", "Email"],
+                  students.map((s) => [s.studentId, s.universityId || "—", s.name, s.dept, s.year, s.gender, s.phone, s.email]),
                   "Hillsinai-Students.pdf"
                 )
               }
@@ -147,8 +148,9 @@ export default function StudentsPanel({ showToast }) {
         <form className="modal-form" onSubmit={handleSave}>
           <div className="modal-form-row">
             <div><label>Student ID</label><input value={form.studentId} readOnly={Boolean(editing)} onChange={(e) => setForm((p) => ({ ...p, studentId: e.target.value }))} required /></div>
-            <div><label>Full Name</label><input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} onBlur={(e) => setForm((p) => ({ ...p, name: e.target.value.trim().split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") }))} required /></div>
+            <div><label>University ID</label><input value={form.universityId} onChange={(e) => setForm((p) => ({ ...p, universityId: e.target.value }))} placeholder="Enter University ID" required /></div>
           </div>
+          <div><label>Full Name</label><input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} onBlur={(e) => setForm((p) => ({ ...p, name: e.target.value.trim().split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") }))} required /></div>
           <div className="modal-form-row">
             <div>
               <label>Year</label>

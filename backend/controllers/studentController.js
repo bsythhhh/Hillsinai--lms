@@ -28,7 +28,7 @@ const getStudents = async (req, res, next) => {
     if (gender && gender !== "all") query.gender = gender;
     if (search) {
       const rx = new RegExp(search.trim(), "i");
-      query.$or = [{ name: rx }, { studentId: rx }, { email: rx }];
+      query.$or = [{ name: rx }, { studentId: rx }, { universityId: rx }, { email: rx }];
     }
 
     const students = await Student.find(query).sort({ createdAt: -1 });
@@ -40,10 +40,11 @@ const getStudents = async (req, res, next) => {
 
 const createStudent = async (req, res, next) => {
   try {
-    const { studentId, dept, year, gender, phone, email } = req.body;
+    const { studentId, universityId, dept, year, gender, phone, email } = req.body;
     const name = formatNameCase(req.body.name);
     const student = await Student.create({
       studentId,
+      universityId: String(universityId || "").trim(),
       name,
       dept: dept || "Work Integrated BCA",
       year,
