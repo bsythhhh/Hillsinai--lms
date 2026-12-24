@@ -125,7 +125,7 @@ export default function StudentIdCardPreview({
           <img
             src="/images/logo.png"
             alt="Hillsinai"
-            style={{ width: 38, height: 38, objectFit: "contain", background: "#fff", borderRadius: 8, padding: 3 }}
+            style={{ width: 42, height: 42, objectFit: "contain", flexShrink: 0 }}
           />
           <div>
             <div style={{ color: "#FFFFFF", fontSize: 11.5, fontWeight: 800, lineHeight: 1.2 }}>
