@@ -75,6 +75,22 @@ export default function AboutPage() {
           <span>HILLSINAI</span>
         </Link>
         <nav className="nav-links" aria-label="About sections">
+          <Link
+            to="/"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 14px",
+              borderRadius: 999,
+              background: "#344535",
+              color: "#ffffff",
+              fontWeight: 600,
+              fontSize: 13
+            }}
+          >
+            <i className="fa-solid fa-arrow-left" /> Home
+          </Link>
           <a href="#story">Our Story</a>
           <a href="#programmes">Programmes</a>
           <a href="#why-us">Why Hillsinai</a>

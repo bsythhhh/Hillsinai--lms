@@ -140,7 +140,9 @@ export default function CoursesPage() {
           <header className="site-nav">
             <Link className="site-brand" to="/"><img src="/images/logo.png" alt="Hillsinai Logo" /><span>Hillsinai</span></Link>
             <nav className="site-nav-links" aria-label="Primary navigation">
-              <Link to="/">Home</Link>
+              <Link to="/" className="nav-login-pill" style={{ background: "#f2f5ef", color: "#1c241b", border: "1px solid #dce3d7" }}>
+                ← Home
+              </Link>
               <Link to="/about">About</Link>
               <Link to="/courses" aria-current="page">Courses</Link>
               <Link to="/gallery">Gallery</Link>
