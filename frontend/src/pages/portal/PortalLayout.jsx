@@ -98,7 +98,7 @@ const NAV_ITEMS = [
   { id: "performance", label: "Performance", category: "Academics", icon: TrendingUp, roles: ["teacher", "coordinator", "admin"] },
   { id: "my-performance", label: "My Performance", category: "Academics", icon: BarChart3, roles: ["student"] },
   { id: "performance-analytics", label: "Performance Analytics", category: "Academics", icon: BarChart3, roles: ["teacher"] },
-  { id: "assignments", label: "Assignments", category: "Academics", icon: FilePenLine, roles: ["admin", "teacher", "student"] },
+  { id: "assignments", label: "Assignments", category: "Academics", icon: FilePenLine, roles: ["teacher", "student"] },
   { id: "materials", label: "Study Materials", category: "Academics", icon: BookOpen, roles: ["teacher", "student"] },
   { id: "student-flashcards", label: "Flashcards", category: "Academics", icon: Layers, roles: ["student"] },
   { id: "flashcards", label: "Flashcard Management", category: "Academics", icon: Layers, roles: ["teacher"] },
