@@ -8,12 +8,22 @@ import { Check, Copy } from "lucide-react";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github-dark.css";
 
-function CodeBlock({ inline, className, children, ...props }) {
-  const [copied, setCopied] = useState(false);
-  const match = /language-(\w+)/.exec(className || "");
-  const language = match ? match[1] : "";
+function extractText(node) {
+  if (typeof node === "string") return node;
+  if (typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join("");
+  if (node?.props?.children) return extractText(node.props.children);
+  return "";
+}
 
-  if (inline) {
+function CodeBlock({ className, children, ...props }) {
+  const [copied, setCopied] = useState(false);
+  const match = /language-([\w-]+)/.exec(className || "");
+  const language = match ? match[1] : "";
+  const rawText = extractText(children);
+  const isBlock = Boolean(match) || rawText.includes("\n");
+
+  if (!isBlock) {
     return (
       <code className="ai-inline-code" {...props}>
         {children}
@@ -21,14 +31,7 @@ function CodeBlock({ inline, className, children, ...props }) {
     );
   }
 
-  const extractText = (node) => {
-    if (typeof node === "string") return node;
-    if (Array.isArray(node)) return node.map(extractText).join("");
-    if (node?.props?.children) return extractText(node.props.children);
-    return "";
-  };
-
-  const codeText = extractText(children).replace(/\n$/, "");
+  const codeText = rawText.replace(/\n$/, "");
 
   const handleCopy = () => {
     if (!navigator.clipboard) return;
@@ -65,6 +68,7 @@ export default function AiFormattedMessage({ content = "" }) {
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex, rehypeHighlight]}
         components={{
+          pre: ({ children }) => <>{children}</>,
           code: CodeBlock,
           table: ({ children }) => (
             <div className="ai-table-wrap">

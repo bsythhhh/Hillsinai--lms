@@ -3840,6 +3840,7 @@ body {
     overflow: hidden;
     border: 1px solid #2a332b;
     background: #0d1117;
+    color: #f0f6fc;
 }
 
 .ai-code-header {
@@ -3881,13 +3882,18 @@ body {
     margin: 0;
     padding: 12px 14px;
     overflow-x: auto;
-    font-size: 12.8px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #f0f6fc;
+    background: #0d1117;
 }
 
-.ai-code-pre code {
+.ai-code-pre code,
+.ai-code-pre .hljs {
     background: transparent !important;
+    color: #f0f6fc;
     padding: 0 !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .ai-mic-btn {
