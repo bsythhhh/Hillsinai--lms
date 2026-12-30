@@ -1,6 +1,6 @@
 const Notification = require("../models/Notification");
 const { sendPushToTargets } = require("./webPush");
-const { broadcastSseNotification } = require("./realtimeHub");
+const { broadcastSseNotification, broadcastSseNotificationRemoved } = require("./realtimeHub");
 
 async function createNotification({
   title,
@@ -44,6 +44,7 @@ async function removeNotificationsBySource(sourceId) {
   if (!sourceId) return;
   try {
     await Notification.deleteMany({ sourceId: String(sourceId) });
+    broadcastSseNotificationRemoved(String(sourceId));
   } catch (err) {
     console.warn("Notification cleanup skipped:", err.message);
   }

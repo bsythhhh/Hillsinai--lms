@@ -43,6 +43,7 @@ const createDoubt = async (req, res, next) => {
       targetRoles: ["teacher"],
       targetYear: year,
       targetSubject: subject,
+      sourceId: doubt._id,
       linkTab: "doubts",
       createdByName: req.user.name
     });
@@ -77,6 +78,7 @@ const answerDoubt = async (req, res, next) => {
       targetRoles: ["student"],
       targetYear: doubt.year,
       targetStudentId: doubt.studentId,
+      sourceId: doubt._id,
       linkTab: "doubts",
       createdByName: req.user.name
     });
@@ -91,6 +93,7 @@ const deleteDoubt = async (req, res, next) => {
   try {
     const item = await Doubt.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: "Doubt not found" });
+    await removeNotificationsBySource(item._id);
     res.json({ success: true, message: "Doubt removed" });
   } catch (error) {
     next(error);

@@ -64,6 +64,21 @@ function broadcastSseNotification(notifDoc) {
   return sent;
 }
 
+function broadcastSseNotificationRemoved(sourceId) {
+  if (!sourceId) return 0;
+  const payload = JSON.stringify({ sourceId: String(sourceId) });
+  let sent = 0;
+  for (const [id, client] of sseClients.entries()) {
+    try {
+      client.res.write(`event: notification_removed\ndata: ${payload}\n\n`);
+      sent += 1;
+    } catch {
+      removeSseClient(id);
+    }
+  }
+  return sent;
+}
+
 function getSseClientCount() {
   return sseClients.size;
 }
@@ -72,5 +87,6 @@ module.exports = {
   addSseClient,
   removeSseClient,
   broadcastSseNotification,
+  broadcastSseNotificationRemoved,
   getSseClientCount
 };

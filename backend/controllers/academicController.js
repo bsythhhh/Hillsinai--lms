@@ -422,16 +422,22 @@ const publishSemesterFee = async (req, res, next) => {
             }));
 
         if (toInsert.length) {
-            await Fee.insertMany(toInsert);
-            await createNotification({
-                title: `${semester} Fee Published`,
-                message: `${semester} fee (₹${Number(amount)}) has been published for ${targetYear === "all" ? "all BCA students" : targetYear}.`,
-                category: "fee",
-                targetRoles: ["student"],
-                targetYear: targetYear === "all" ? "all" : targetYear,
-                linkTab: "fees",
-                createdByName: req.user.name
-            });
+            const inserted = await Fee.insertMany(toInsert);
+            await Promise.all(
+                inserted.map((f) =>
+                    createNotification({
+                        title: `${semester} Fee Published`,
+                        message: `${semester} fee (₹${Number(amount)}) has been published.`,
+                        category: "fee",
+                        targetRoles: ["student"],
+                        targetYear: f.year,
+                        targetStudentId: f.studentId,
+                        sourceId: f._id,
+                        linkTab: "fees",
+                        createdByName: req.user.name
+                    })
+                )
+            );
         }
         res.status(201).json({
             success: true,
@@ -492,6 +498,7 @@ const deleteFee = async (req, res, next) => {
     try {
         const fee = await Fee.findByIdAndDelete(req.params.id);
         if (!fee) return res.status(404).json({ success: false, message: "Fee record not found" });
+        await removeNotificationsBySource(fee._id);
         res.json({ success: true, message: "Fee record removed" });
     } catch (error) {
         next(error);

@@ -28,6 +28,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Repeat,
   Timer,
   TrendingUp,
@@ -230,6 +231,8 @@ export default function PortalLayout() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem("hillsinai_sidebar_collapsed") === "1";
@@ -409,6 +412,20 @@ export default function PortalLayout() {
             setNotifications((prev) => [incoming, ...prev.filter((x) => x._id !== incoming._id)].slice(0, 40));
             setUnreadCount((c) => c + 1);
             pushFloatingAlert(incoming);
+          } catch {
+            // ignore malformed SSE frame
+          }
+        });
+        es.addEventListener("notification_removed", (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            const targetSourceId = String(payload?.sourceId || "");
+            if (!targetSourceId) return;
+            setNotifications((prev) => {
+              const next = prev.filter((x) => String(x.sourceId || "") !== targetSourceId);
+              setUnreadCount(next.filter((x) => !x.isRead).length);
+              return next;
+            });
           } catch {
             // ignore malformed SSE frame
           }
@@ -652,6 +669,26 @@ export default function PortalLayout() {
             </div>
           </div>
           <div className="topbar-right">
+            <button
+              type="button"
+              className="btn-soft"
+              onClick={async () => {
+                if (refreshing) return;
+                setRefreshing(true);
+                setRefreshKey((k) => k + 1);
+                try {
+                  await fetchNotifications();
+                } finally {
+                  setTimeout(() => setRefreshing(false), 450);
+                }
+              }}
+              aria-label="Refresh page data"
+              title="Refresh"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <RefreshCw size={15} className={refreshing ? "ai-spin" : ""} />
+              <span className="hide-xs">Refresh</span>
+            </button>
             <div className="notif-wrap" style={{ position: "relative" }}>
               <button
                 type="button"
@@ -819,7 +856,7 @@ export default function PortalLayout() {
 
         <main className="dash-content">
           <section className="dash-panel is-active tab-panel">
-            <PanelErrorBoundary tabKey={currentTab}>
+            <PanelErrorBoundary key={`${currentTab}-${refreshKey}`} tabKey={currentTab}>
               {currentTab === "overview" && <OverviewPanel onNavigateTab={setActiveTab} showToast={showToast} />}
               {currentTab === "my-subjects" && <StudentSubjectsPanel showToast={showToast} />}
               {currentTab === "students" && <StudentsPanel showToast={showToast} />}
