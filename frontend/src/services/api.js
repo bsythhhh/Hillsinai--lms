@@ -170,6 +170,10 @@ export const api = {
     apiClient.post("/fees/publish-semester", payload).then((r) => r.data),
   updateFee: (id, payload) => apiClient.put(`/fees/${id}`, payload).then((r) => r.data),
   deleteFee: (id) => apiClient.delete(`/fees/${id}`).then((r) => r.data),
+  getHostelStudents: () => apiClient.get("/fees/hostel-students").then((r) => r.data),
+  updateStudentHostel: (studentId, payload) =>
+    apiClient.patch(`/fees/hostel-students/${encodeURIComponent(studentId)}`, payload).then((r) => r.data),
+  publishHostelFee: (payload) => apiClient.post("/fees/publish-hostel", payload).then((r) => r.data),
 
   // Teaching Logs
   getTeachingLogs: (params) => apiClient.get("/teaching-logs", { params }).then((r) => r.data),

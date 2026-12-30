@@ -505,6 +505,118 @@ const deleteFee = async (req, res, next) => {
     }
 };
 
+// ---------- HOSTEL STUDENTS & MONTHLY HOSTEL FEES ----------
+const getHostelStudents = async (req, res, next) => {
+    try {
+        const students = await Student.find({})
+            .select("studentId name dept year phone inHostel hostelRoom")
+            .sort({ year: 1, studentId: 1 })
+            .lean();
+        res.json({ success: true, data: students });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const updateStudentHostelStatus = async (req, res, next) => {
+    try {
+        const studentId = String(req.params.studentId || "").trim();
+        const student = await Student.findOne({ studentId });
+        if (!student) return res.status(404).json({ success: false, message: "Student not found" });
+
+        if (req.body.inHostel !== undefined) {
+            student.inHostel = Boolean(req.body.inHostel);
+        }
+        if (req.body.hostelRoom !== undefined) {
+            student.hostelRoom = String(req.body.hostelRoom || "").trim();
+        }
+        await student.save();
+        res.json({ success: true, data: student });
+    } catch (error) {
+        next(error);
+    }
+};
+
+function formatMonthLabel(monthStr) {
+    const parts = String(monthStr || "").split("-");
+    if (parts.length !== 2) return monthStr;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    if (Number.isNaN(d.getTime())) return monthStr;
+    return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+}
+
+const publishHostelFee = async (req, res, next) => {
+    try {
+        const { month, targetYear = "all", amount = 6000, date } = req.body || {};
+        const cleanMonth = String(month || "").trim();
+        if (!cleanMonth) {
+            return res.status(400).json({ success: false, message: "Month is required" });
+        }
+
+        const studentQuery = { inHostel: true };
+        if (targetYear && targetYear !== "all") {
+            studentQuery.year = targetYear;
+        }
+        const hostelStudents = await Student.find(studentQuery).lean();
+        if (!hostelStudents.length) {
+            return res.status(400).json({
+                success: false,
+                message: "No hostel students found for the selected filter. Add students to the hostel first."
+            });
+        }
+
+        const existing = await Fee.find({ feeType: "Hostel", month: cleanMonth }).lean();
+        const existingSet = new Set(existing.map((f) => f.studentId));
+        const label = `Hostel (${formatMonthLabel(cleanMonth)})`;
+
+        const toInsert = hostelStudents
+            .filter((st) => !existingSet.has(st.studentId))
+            .map((st, idx) => ({
+                receiptId: `HST-${Date.now().toString().slice(-5)}-${idx}`,
+                studentId: st.studentId,
+                studentName: st.name,
+                year: st.year,
+                feeType: "Hostel",
+                month: cleanMonth,
+                semester: label,
+                dept: st.dept,
+                amount: Number(amount),
+                date: date || new Date().toISOString().slice(0, 10),
+                status: "Pending"
+            }));
+
+        if (toInsert.length) {
+            const inserted = await Fee.insertMany(toInsert);
+            await Promise.all(
+                inserted.map((f) =>
+                    createNotification({
+                        title: `${label} Fee Published`,
+                        message: `Monthly hostel fee (₹${Number(amount).toLocaleString()}) has been published.`,
+                        category: "fee",
+                        targetRoles: ["student"],
+                        targetYear: f.year,
+                        targetStudentId: f.studentId,
+                        sourceId: f._id,
+                        linkTab: "fees",
+                        createdByName: req.user.name
+                    })
+                )
+            );
+        }
+
+        res.status(201).json({
+            success: true,
+            count: toInsert.length,
+            data: toInsert,
+            message: toInsert.length
+                ? `Published ${label} fee to ${toInsert.length} hostel student(s)`
+                : `Hostel fee for ${formatMonthLabel(cleanMonth)} was already published to all hostel students.`
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 // ---------- DAILY TEACHING LOGS ----------
 const getTeachingLogs = async (req, res, next) => {
     try {
@@ -593,6 +705,9 @@ module.exports = {
     publishSemesterFee,
     updateFee,
     deleteFee,
+    getHostelStudents,
+    updateStudentHostelStatus,
+    publishHostelFee,
     getTeachingLogs,
     createTeachingLog,
     reviewTeachingLog,

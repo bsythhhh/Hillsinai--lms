@@ -21,6 +21,9 @@ const {
     publishSemesterFee,
     updateFee,
     deleteFee,
+    getHostelStudents,
+    updateStudentHostelStatus,
+    publishHostelFee,
     getTeachingLogs,
     createTeachingLog,
     reviewTeachingLog,
@@ -114,6 +117,19 @@ router.post(
 );
 router.put("/fees/:id", protect, authorize("admin", "finance", "faculty"), updateFee);
 router.delete("/fees/:id", protect, authorize("admin", "finance", "faculty"), deleteFee);
+router.get("/fees/hostel-students", protect, authorize("admin", "finance", "faculty"), getHostelStudents);
+router.patch("/fees/hostel-students/:studentId", protect, authorize("admin", "finance", "faculty"), updateStudentHostelStatus);
+router.post(
+    "/fees/publish-hostel",
+    protect,
+    authorize("admin", "finance", "faculty"),
+    [
+        body("month").trim().notEmpty().withMessage("Month is required"),
+        body("amount").isFloat({ min: 100 }).withMessage("Amount must be at least 100")
+    ],
+    validateRequest,
+    publishHostelFee
+);
 
 // Daily Teaching Logs
 router.get("/teaching-logs", protect, authorize("admin", "coordinator", "teacher"), getTeachingLogs);

@@ -6,6 +6,8 @@ const feeSchema = new mongoose.Schema(
     studentId: { type: String, required: true },
     studentName: { type: String, required: true },
     year: { type: String, enum: ["1st Year", "2nd Year", "3rd Year"], default: "1st Year" },
+    feeType: { type: String, enum: ["Semester", "Hostel"], default: "Semester" },
+    month: { type: String, default: "", trim: true },
     semester: { type: String, default: "1st Semester" },
     dept: { type: String, default: "Work Integrated BCA" },
     amount: { type: Number, required: true, min: 0 },
